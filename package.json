@@ -9,7 +9,7 @@
     "tauri": "tauri",
     "dev:app": "tauri dev",
     "build:app": "tauri build",
-    "build:linux": "tauri build --bundles appimage,deb,rpm",
+    "build:linux": "NO_STRIP=1 tauri build --bundles appimage,deb,rpm",
     "test": "vitest --run",
     "test:watch": "vitest"
   },
