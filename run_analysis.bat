@@ -1,0 +1,1 @@
+python3 analyze_rust.py > analysis_output.txt 2>&1

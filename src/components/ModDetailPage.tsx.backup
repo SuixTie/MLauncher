@@ -1,0 +1,105 @@
+import React, { useEffect, useState } from "react";
+import { useStore, MrItem } from "../store";
+import { ModIcon, LoaderTags } from "./UI";
+import { open } from '@tauri-apps/plugin-shell';
+import { findCompatibleVersion } from "../utils/modSearch";
+import { getProjectDependencies, checkInstalledDependencies, getDependenciesToInstall, getKnownDependencies, ModDependency } from "../utils/dependencies";
+
+const CDN_API = "https://api.modrinth.com/v2";
+const MODRINTH_URL = "https://modrinth.com";
+
+function convertDesc(src: string): string {
+  const lines = src.split('\n');
+  const out: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^#### /.test(line)) { out.push('<h5>' + line.slice(5) + '</h5>'); i++; continue; }
+    if (/^### /.test(line))  { out.push('<h4>' + line.slice(4) + '</h4>'); i++; continue; }
+    if (/^## /.test(line))   { out.push('<h3>' + line.slice(3) + '</h3>'); i++; continue; }
+    if (/^# /.test(line))    { out.push('<h2>' + line.slice(2) + '</h2>'); i++; continue; }
+    if (/^-{3,}$/.test(line.trim())) { out.push('<hr />'); i++; continue; }
+    if (/^[ \t]*[-*] /.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[ \t]*[-*] /.test(lines[i])) {
+        items.push('<li>' + inlineConvert(lines[i].replace(/^[ \t]*[-*] /, '')) + '</li>');
+        i++;
+      }
+      out.push('<ul>' + items.join('') + '</ul>');
+      continue;
+    }
+    if (!line.trim()) { out.push(''); i++; continue; }
+    if (/^[ \t]*<[a-zA-Z\/!]/.test(line)) { out.push(line); i++; continue; }
+    out.push('<p>' + inlineConvert(line) + '</p>');
+    i++;
+  }
+  return out.join('\n').replace(/<p>\s*<\/p>/g, '');
+}
+
+function inlineConvert(s: string): string {
+  s = s.replace(/\\\*/g, 'STAR');
+  s = s.replace(/\\_/g, 'UNDER');
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%;border-radius:8px;margin:12px 0;display:block;" />');
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
+  s = s.replace(/_([^_\n]+?)_/g, '<em>$1</em>');
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/STAR/g, '*');
+  s = s.replace(/UNDER/g, '_');
+  return s;
+}
+
+function DescriptionContent({ src }: { src: string }) {
+  return (
+    <div className="mod-description" dangerouslySetInnerHTML={{ __html: convertDesc(src) }} />
+  );
+}
+
+function formatNum(n: string | number | undefined): string {
+  if (n == null) return "?";
+  const num = typeof n === "string" ? parseFloat(n.replace(/[^0-9.]/g, "")) : n;
+  if (isNaN(num)) return String(n);
+  if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + "M";
+  if (num >= 1_000) return (num / 1_000).toFixed(1) + "K";
+  return String(num);
+}
+
+const LOADER_COLORS: Record<string, string> = {
+  fabric: "#a78bfa", neoforge: "#f4845f", quilt: "#7ec8e3",
+  forge: "#60a5fa", datapack: "#86efac",
+};
+
+export default function ModDetailPage() {
+  const { detailItem, detailFromPage, detailHistory, setPage, instances, selectedInstId, updateInstance, addHistory, toast, openModDetail, goBackFromDetail, gameDir } = useStore();
+  const [tab, setTab] = useState<"overview" | "changelog" | "versions" | "screenshots" | "dependencies">("overview");
+  const [changelog, setChangelog] = useState<any[] | null>(null);
+  const [loadingCL, setLoadingCL] = useState(false);
+  const [fullDesc, setFullDesc] = useState<string | null>(null);
+  const [projectData, setProjectData] = useState<any | null>(null);
+  const [loadingProject, setLoadingProject] = useState(true);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const progressRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+  const installBtnRef = React.useRef<HTMLButtonElement>(null);
+  const isLoadingNow = loadingProject || (detailItem?.id !== loadedId);
+  const [isHoveringInstall, setIsHoveringInstall] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const [installProgress, setInstallProgress] = useState(0);
+  const [versionList, setVersionList] = useState<any[]>([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
+  const [dependencies, setDependencies] = useState<any[] | null>(null);
+  const [loadingDeps, setLoadingDeps] = useState(false);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const prev = document.documentElement.style.overflowY;
+    document.documentElement.style.overflowY = "scroll";
+    return () => { document.documentElement.style.overflowY = prev; };
+  }, []);
+
+  const selInst = instances.find((i) => i.id === selectedInstId);
+  const installed = selInst?.installedMods.some((m) => m.id === detailItem?.id) ?? false;
+  const installedModVer = selInst?.installedMods.find((m) => m.id === detailItem?.id)?.ver ?? null;

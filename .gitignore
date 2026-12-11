@@ -1,0 +1,50 @@
+# Dependencies and frontend builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Rust builds and generated Tauri schemas
+target/
+src-tauri/gen/
+
+# Local runtime files
+*.log
+*.tmp
+/tmp/
+/temp/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Packaged binaries and downloaded installers
+setup.exe
+*.msi
+*.AppImage
+*.deb
+*.rpm
+
+# One-off local diagnostics and scratch scripts
+/todo.md
+/task_progress.md
+/debug-*.html
+/test-*.html
+/test-*.js
+/simple-download-test.html
+/analyze_*.py
+/analyze_*.js
+/check_*.py
+/extract_lines.py
+/find_*.py
+/find_*.js
+/fix_*.py
+/read_winargs*.py
+
+# Editor settings
+.vscode/
+.idea/
+
+# Local environment files
+.env
+.env.*
+!.env.example
