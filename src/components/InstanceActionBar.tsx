@@ -103,7 +103,7 @@ export default function InstanceActionBar() {
       </div>
 
       <div className="bottom-spacer" />
-      <span className="bottom-ver">v1.0.0</span>
+      <span className="bottom-ver">v1.1.0</span>
 
       <button
         type="button"

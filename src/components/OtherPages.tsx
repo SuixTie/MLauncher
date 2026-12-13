@@ -515,7 +515,7 @@ export function SettingsPage() {
                 MLauncher
                 <div className="setting-row__sub">Minecraft instance manager powered by Modrinth</div>
               </div>
-              <span className="mono" style={{ fontSize: 12, color: "var(--text-3)" }}>v1.0.0</span>
+              <span className="mono" style={{ fontSize: 12, color: "var(--text-3)" }}>v1.1.0</span>
             </div>
             <div className="setting-row">
               <div className="setting-row__label">Built with</div>

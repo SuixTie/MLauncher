@@ -27,7 +27,7 @@ export default function Bottombar() {
         </div>
       )}
       <div className="bottom-spacer" />
-      <div className="bottom-ver">MLauncher v1.0.0 · Tauri + React</div>
+      <div className="bottom-ver">MLauncher v1.1.0 · Tauri + React</div>
     </div>
   );
 }
