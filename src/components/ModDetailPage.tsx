@@ -735,315 +735,572 @@ export default function ModDetailPage() {
 
   return (
     <>
-    <style>{`
-      @keyframes install-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-      .cl-btn-install:hover { background: var(--accent) !important; color: #000 !important; transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); }
-      .cl-btn-switch:hover { background: color-mix(in srgb, var(--accent) 20%, var(--bg-raised)) !important; transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent); }
-      .cl-btn-remove:hover { background: color-mix(in srgb, #f87171 20%, var(--bg-raised)) !important; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(248,113,113,0.3); }
-      .cl-btn-install, .cl-btn-switch, .cl-btn-remove { transition: all .15s ease !important; }
-      @keyframes shimmer { 0% { background-position: -600px 0; } 100% { background-position: 600px 0; } }
-      .skeleton {
-        background: linear-gradient(90deg, var(--bg-raised) 25%, color-mix(in srgb, var(--bg-raised) 60%, var(--border)) 50%, var(--bg-raised) 75%);
-        background-size: 600px 100%; animation: shimmer 1.4s infinite linear; border-radius: 6px;
-      }
-      .mod-description { font-size: 13px; line-height: 1.75; color: var(--text-secondary); }
-      .mod-description h2 { font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 22px 0 10px; }
-      .mod-description h3 { font-size: 15px; font-weight: 700; color: var(--text-primary); margin: 18px 0 8px; }
-      .mod-description h4 { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 14px 0 6px; }
-      .mod-description h5 { font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 12px 0 4px; }
-      .mod-description p { margin-bottom: 8px; }
-      .mod-description ul { padding-left: 20px; margin: 8px 0; list-style: disc; }
-      .mod-description li { margin-bottom: 4px; }
-      .mod-description a { color: var(--accent); text-decoration: underline; overflow-wrap: break-word; word-break: break-word; }
-      .mod-description a:hover { opacity: 0.8; }
-      .mod-description iframe { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; }
-      .mod-description strong { font-weight: 700; color: var(--text-primary); }
-      .mod-description em { font-style: italic; }
-      .mod-description code { background: var(--bg-raised); padding: 1px 6px; border-radius: 4px; font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--text-primary); }
-      .mod-description img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); margin: 4px; display: inline-block; vertical-align: top; }
-      .mod-description hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
-      .mod-description center { text-align: center; }
-      .mod-description sup { font-size: 10px; vertical-align: super; }
-      .mod-description sub { font-size: 10px; vertical-align: sub; }
-      .mod-description blockquote { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--text-muted); margin: 12px 0; font-style: italic; }
-      .mod-description table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 12px; }
-      .mod-description th, .mod-description td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
-      .mod-description th { background: var(--bg-raised); font-weight: 700; color: var(--text-primary); }
-      .ver-row { transition: background .12s; }
-      .ver-row:hover { background: color-mix(in srgb, var(--accent) 5%, var(--bg-raised)) !important; }
-      .ver-row.selected { background: color-mix(in srgb, var(--accent) 8%, var(--bg-raised)) !important; border-left: 3px solid var(--accent); }
-    `}</style>
-    <div className="page active" id="pg-mod-detail" style={{ padding: "20px 24px", width: "100%" }}>
-      <button
-        className="btn btn-ghost"
-        onClick={() => goBackFromDetail()}
-        style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 6, fontSize: 13, padding: "6px 12px" }}
-      >
-        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        {detailHistory.length > 0 ? "Back to previous mod" : detailFromPage === "instance-edit" ? "Instance Settings" : detailFromPage === "mod-detail" ? "Back" : detailFromPage || "Home"}
-      </button>
+      <div className="project-page" id="pg-mod-detail">
+        <button className="project-back" onClick={() => goBackFromDetail()} type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          {detailHistory.length > 0
+            ? "Back"
+            : detailFromPage === "instance-edit"
+              ? "Instance settings"
+              : detailFromPage === "mod-detail"
+                ? "Back"
+                : detailFromPage
+                  ? detailFromPage.charAt(0).toUpperCase() + detailFromPage.slice(1)
+                  : "Home"}
+        </button>
 
-      {/* Hero */}
-      <ModDetailHeader
-        item={detailItem}
-        installed={installed}
-        installedModVer={installedModVer}
-        bestVersion={bestVersion}
-        isLoading={isLoadingNow}
-        projectData={projectData}
-        isHoveringInstall={isHoveringInstall}
-        setIsHoveringInstall={setIsHoveringInstall}
-        installing={installing}
-        installProgress={installProgress}
-        showRemove={showRemove}
-        disabled={disabled}
-        onInstall={toggleInstall}
-        onToggleDisabled={toggleDisabled}
-        onShowFile={async () => {
-          try {
-            const installedMod = selInst?.installedMods.find((m) => m.id === detailItem?.id);
-            if (!installedMod?.filename) return;
-            const { invoke } = await import('@tauri-apps/api/core');
-            const filePath = await invoke<string>('get_mod_file_path', {
-              instanceId: selInst!.id.toString(),
-              instanceName: selInst!.name,
-              modType: installedMod.type || detailItem?.type || 'mod',
-              filename: installedMod.filename,
-              buildPath: selInst!.buildPath || gameDir || null
-            });
-            await invoke('reveal_file', { path: filePath });
-          } catch (err) {
-            toast(`Failed to open folder: ${err}`, "warn");
-          }
-        }}
-      />
+        <ModDetailHeader
+          item={detailItem}
+          installed={installed}
+          installedModVer={installedModVer}
+          bestVersion={bestVersion}
+          isLoading={isLoadingNow}
+          projectData={projectData}
+          isHoveringInstall={isHoveringInstall}
+          setIsHoveringInstall={setIsHoveringInstall}
+          installing={installing}
+          installProgress={installProgress}
+          showRemove={showRemove}
+          disabled={disabled}
+          onInstall={toggleInstall}
+          onToggleDisabled={toggleDisabled}
+          onShowFile={async () => {
+            try {
+              const installedModEntry = selInst?.installedMods.find((m) => m.id === detailItem?.id);
+              if (!installedModEntry?.filename) return;
+              const filePath = await invoke<string>("get_mod_file_path", {
+                instanceId: selInst!.id.toString(),
+                instanceName: selInst!.name,
+                modType: installedModEntry.type || detailItem?.type || "mod",
+                filename: installedModEntry.filename,
+                buildPath: selInst!.buildPath || gameDir || null,
+              });
+              await invoke("reveal_file", { path: filePath });
+            } catch (err) {
+              toast(`Failed to open folder: ${err}`, "warn");
+            }
+          }}
+        />
 
-      {!bestVersion && !installed && versionList.length > 0 && (
-        <div style={{ 
-          background: "var(--bg-surface)", 
-          border: "1px solid var(--border)",
-          borderTop: "none",
-          padding: "12px 24px",
-          marginTop: 0,
-        }}>
-          <div style={{ 
-            padding: "12px 16px", 
-            background: "color-mix(in srgb, #f59e0b 10%, var(--bg-raised))", 
-            border: "1px solid color-mix(in srgb, #f59e0b 30%, transparent)", 
-            borderRadius: 8, 
-            fontSize: 12, 
-            color: "#fbbf24",
-            display: "flex",
-            alignItems: "flex-start",
-            gap: 10
-          }}>
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }}>
-              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/>
-              <line x1="12" y1="17" x2="12.01" y2="17"/>
+        {!bestVersion && !installed && versionList.length > 0 && (
+          <div className="project-warning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+              <path d="M12 9v4M12 17h.01" />
             </svg>
             <div>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>Несовместимые версии</div>
-              <div style={{ lineHeight: 1.4 }}>
-                Мод не имеет версий, совместимых с <strong>{selInst?.loader} {selInst?.version}</strong>.
-                <br />
-                Доступные версии: {Array.from(new Set(versionList.flatMap(v => v.game_versions ?? []))).slice(0, 5).join(', ')}
-                {Array.from(new Set(versionList.flatMap(v => v.game_versions ?? []))).length > 5 && '...'}
-                <br />
-                Перейдите на вкладку "Versions" для ручного выбора версии.
-              </div>
+              <strong>No compatible version.</strong> This project has no release for{" "}
+              {selInst?.loader} {selInst?.version}. Available for:{" "}
+              {Array.from(new Set(versionList.flatMap((v) => v.game_versions ?? []))).slice(0, 5).join(", ")}
+              {Array.from(new Set(versionList.flatMap((v) => v.game_versions ?? []))).length > 5 ? "…" : ""}.
+              Pick one manually on the Versions tab.
             </div>
           </div>
+        )}
+
+        <div className="project-tabs">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={`project-tab${tab === t ? " active" : ""}`}
+              onClick={() => setTab(t as typeof tab)}
+            >
+              {t.charAt(0).toUpperCase() + t.slice(1)}
+            </button>
+          ))}
         </div>
-      )}
 
-      {/* Install progress bar */}
-      <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderTop: "none", borderBottom: "none", height: installing ? 4 : 0, overflow: "hidden" }}>
-        <div style={{ height: 4, width: `${installProgress}%`, background: "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #fff))", boxShadow: "0 0 10px var(--accent)", transition: "width 0.06s ease-out" }} />
-      </div>
+        <div className="project-layout">
+          <div className="project-main">
+            {tab === "description" && (
+              isLoadingNow ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {[90, 75, 85, 60, 30, 80, 70, 88, 40, 65, 78, 50].map((w, i) => (
+                    <div key={i} className="skeleton" style={{ height: 12, width: `${w}%` }} />
+                  ))}
+                </div>
+              ) : (
+                <DescriptionContent src={fullDesc ?? detailItem.desc ?? ""} onViewImage={(url) => setViewingScreenshot(url)} />
+              )
+            )}
 
-      {/* Tabs */}
-      <div style={{ display: "flex", background: "var(--bg-surface)", border: "1px solid var(--border)", borderTop: "1px solid var(--border-light)", borderBottom: "none", padding: "0 16px", marginTop: 16, borderRadius: "12px 12px 0 0" }}>
-        {tabs.map((t) => (
-          <div key={t} onClick={() => setTab(t as typeof tab)} style={{ padding: "11px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer", borderBottom: `2px solid ${tab === t ? "var(--accent)" : "transparent"}`, color: tab === t ? "var(--accent)" : "var(--text-secondary)", transition: "all .15s", textTransform: "capitalize", userSelect: "none" }}>
-            {t.charAt(0).toUpperCase() + t.slice(1)}
-          </div>
-        ))}
-      </div>
+            {tab === "changelog" && (
+              <div>
+                {loadingCL ? (
+                  <div className="project-empty">Loading changelog…</div>
+                ) : !changelog?.length ? (
+                  <div className="project-empty">No versions found.</div>
+                ) : (() => {
+                  const allGV: string[] = Array.from(new Set(changelog.flatMap((v: any) => (v.game_versions || []) as string[]))).sort((a: string, b: string) => b.localeCompare(a, undefined, { numeric: true }));
+                  const allCh: string[] = Array.from(new Set(changelog.map((v: any) => v.version_type ?? "release"))) as string[];
+                  const totalPages = Math.ceil(filteredChangelog.length / CHANGELOG_PER_PAGE) || 1;
 
-      {/* Main content + sidebar */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 260px", overflow: "hidden", borderRadius: "0 0 12px 12px" }}>
-        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRight: "none", borderTop: "1px solid var(--border-light)", padding: 24, minHeight: "calc(100vh - 300px)", borderRadius: "0 0 0 12px" }}>
+                  const pages: (number | "...")[] = [];
+                  for (let i = 0; i < totalPages; i++) {
+                    if (i === 0 || i === totalPages - 1 || Math.abs(i - changelogPage) <= 1) pages.push(i);
+                    else if (pages[pages.length - 1] !== "...") pages.push("...");
+                  }
 
-          {tab === "description" && (
-            isLoadingNow ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {[90,75,85,60,8,80,70,88,8,200,8,65,78,50].map((w, i) => (
-                  <div key={i} className="skeleton" style={{ height: w > 50 ? 16 : w, width: w > 50 ? `${w}%` : "100%", borderRadius: w > 50 ? 4 : 8 }} />
-                ))}
-              </div>
-            ) : <DescriptionContent src={fullDesc ?? detailItem.desc ?? ""} onViewImage={(url) => setViewingScreenshot(url)} />
-          )}
-
-          {tab === "changelog" && (
-            <div>
-              {loadingCL ? (
-                <div style={{ color: "var(--text-muted)", padding: 40, textAlign: "center" }}>Loading changelog…</div>
-              ) : !changelog?.length ? (
-                <div style={{ color: "var(--text-muted)", padding: 40, textAlign: "center" }}>No versions found.</div>
-              ) : (() => {
-                let allGV: string[] = [];
-                let allCh: string[] = [];
-                let totalPages = 1;
-                let error: any = null;
-                try {
-                  allGV = Array.from(new Set(changelog.flatMap((v: any) => (v.game_versions || []) as string[]))).sort((a: any, b: any) => b.localeCompare(a, undefined, { numeric: true })) as string[];
-                  allCh = Array.from(new Set(changelog.map((v: any) => v.version_type ?? "release"))) as string[];
-                  totalPages = Math.ceil(filteredChangelog.length / CHANGELOG_PER_PAGE) || 1;
-                } catch (e) { error = e; }
-
-                if (error) {
-                  return <div style={{ color: "var(--text-muted)", padding: 40, textAlign: "center" }}>Changelog error: {String(error)}</div>;
-                }
-
-                const paginationPill = (label: React.ReactNode, onClick: () => void, active = false, disabled = false) => (
-                  <button onClick={onClick} disabled={disabled} style={{ height: 30, padding: "0 11px", borderRadius: 8, border: "1px solid var(--border)", background: active ? "var(--accent)" : "var(--bg-raised)", color: active ? "#000" : disabled ? "var(--text-muted)" : "var(--text-secondary)", cursor: disabled ? "default" : "pointer", fontSize: 12, fontWeight: active ? 700 : 500, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>{label}</button>
-                );
-                const pages: (number | "...")[] = [];
-                for (let i = 0; i < totalPages; i++) {
-                  if (i === 0 || i === totalPages - 1 || Math.abs(i - changelogPage) <= 1) pages.push(i);
-                  else if (pages[pages.length - 1] !== "...") pages.push("...");
-                }
-                    return (
+                  return (
                     <>
-                    {/* Filter bar + pagination in one row */}
-                    <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
-                      {/* Filters */}
-                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                        {/* Game version dropdown */}
-                        <div style={{ position: "relative" }}>
-                          <button onClick={() => { setClFilterDropdown(clFilterDropdown === "gameVer" ? null : "gameVer"); setClGameVerSearch(""); }} style={{ height: 34, padding: "0 12px", borderRadius: 8, cursor: "pointer", border: `1px solid ${clFilterGameVer ? "var(--accent)" : "var(--border)"}`, background: clFilterGameVer ? "color-mix(in srgb, var(--accent) 12%, var(--bg-raised))" : "var(--bg-raised)", color: clFilterGameVer ? "var(--accent)" : "var(--text-secondary)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 7 }}>
-                            <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                            {clFilterGameVer ?? "Game versions"}
-                            <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M6 9l6 6 6-6"/></svg>
+                      <div className="project-filters">
+                        <div className="clone-filters">
+                          <button
+                            type="button"
+                            className={`filter-btn${clFilterGameVer ? " active" : ""}`}
+                            onClick={() => { setClFilterDropdown(clFilterDropdown === "gameVer" ? null : "gameVer"); setClGameVerSearch(""); }}
+                          >
+                            {clFilterGameVer ?? "Game version"}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="m6 9 6 6 6-6" /></svg>
                           </button>
                           {clFilterDropdown === "gameVer" && (
-                            <div style={{ position: "absolute", top: 38, left: 0, zIndex: 100, background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 10, padding: 6, minWidth: 180, boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}>
-                              <div style={{ position: "relative", marginBottom: 4 }}>
-                                <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth={2} style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                                <input autoFocus value={clGameVerSearch} onChange={e => setClGameVerSearch(e.target.value)} placeholder="Search versions..." style={{ width: "100%", padding: "6px 8px 6px 28px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--bg-raised)", color: "var(--text-primary)", fontSize: 12, outline: "none", boxSizing: "border-box" }} />
+                            <>
+                              <div className="filter-menu">
+                                <input
+                                  autoFocus
+                                  className="filter-menu__search"
+                                  value={clGameVerSearch}
+                                  onChange={(e) => setClGameVerSearch(e.target.value)}
+                                  placeholder="Search versions…"
+                                />
+                                <div className="filter-menu__list">
+                                  <div
+                                    className={`filter-option${!clFilterGameVer ? " active" : ""}`}
+                                    onClick={() => { setClFilterGameVer(null); setClFilterDropdown(null); setChangelogPage(0); setClGameVerSearch(""); }}
+                                  >
+                                    All versions
+                                  </div>
+                                  {allGV.filter((gv) => gv.includes(clGameVerSearch)).map((gv) => (
+                                    <div
+                                      key={gv}
+                                      className={`filter-option${clFilterGameVer === gv ? " active" : ""}`}
+                                      onClick={() => { setClFilterGameVer(gv); setClFilterDropdown(null); setChangelogPage(0); setClGameVerSearch(""); }}
+                                    >
+                                      {gv}
+                                    </div>
+                                  ))}
+                                  {allGV.filter((gv) => gv.includes(clGameVerSearch)).length === 0 && (
+                                    <div className="filter-option filter-option--empty">No versions found</div>
+                                  )}
+                                </div>
                               </div>
-                              <div style={{ maxHeight: 220, overflowY: "auto" }}>
-                                <div onClick={() => { setClFilterGameVer(null); setClFilterDropdown(null); setChangelogPage(0); setClGameVerSearch(""); }} style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, color: !clFilterGameVer ? "var(--accent)" : "var(--text-secondary)", fontWeight: !clFilterGameVer ? 700 : 400, background: !clFilterGameVer ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent" }}>All versions</div>
-                                {allGV.filter(gv => gv.includes(clGameVerSearch)).map(gv => (
-                                  <div key={gv} onClick={() => { setClFilterGameVer(gv); setClFilterDropdown(null); setChangelogPage(0); setClGameVerSearch(""); }} style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, fontFamily: "'JetBrains Mono',monospace", color: clFilterGameVer === gv ? "var(--accent)" : "var(--text-secondary)", fontWeight: clFilterGameVer === gv ? 700 : 400, background: clFilterGameVer === gv ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent" }}>{gv}</div>
-                                ))}
-                                {allGV.filter(gv => gv.includes(clGameVerSearch)).length === 0 && <div style={{ padding: "7px 10px", fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>No versions found</div>}
-                              </div>
-                            </div>
+                              <div style={{ position: "fixed", inset: 0, zIndex: 50 }} onClick={() => setClFilterDropdown(null)} />
+                            </>
                           )}
                         </div>
-                        {/* Channel dropdown */}
-                        <div style={{ position: "relative" }}>
-                          <button onClick={() => setClFilterDropdown(clFilterDropdown === "channel" ? null : "channel")} style={{ height: 34, padding: "0 12px", borderRadius: 8, cursor: "pointer", border: `1px solid ${clFilterChannel ? "var(--accent)" : "var(--border)"}`, background: clFilterChannel ? "color-mix(in srgb, var(--accent) 12%, var(--bg-raised))" : "var(--bg-raised)", color: clFilterChannel ? "var(--accent)" : "var(--text-secondary)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 7 }}>
-                            <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                            {clFilterChannel ? clFilterChannel.charAt(0).toUpperCase() + clFilterChannel.slice(1) : "Channels"}
-                            <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M6 9l6 6 6-6"/></svg>
+
+                        <div className="clone-filters">
+                          <button
+                            type="button"
+                            className={`filter-btn${clFilterChannel ? " active" : ""}`}
+                            onClick={() => setClFilterDropdown(clFilterDropdown === "channel" ? null : "channel")}
+                          >
+                            {clFilterChannel ? clFilterChannel.charAt(0).toUpperCase() + clFilterChannel.slice(1) : "Channel"}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="m6 9 6 6 6-6" /></svg>
                           </button>
                           {clFilterDropdown === "channel" && (
-                            <div style={{ position: "absolute", top: 38, left: 0, zIndex: 100, background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 10, padding: 6, minWidth: 140, boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}>
-                              <div onClick={() => { setClFilterChannel(null); setClFilterDropdown(null); setChangelogPage(0); }} style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, color: !clFilterChannel ? "var(--accent)" : "var(--text-secondary)", fontWeight: !clFilterChannel ? 700 : 400, background: !clFilterChannel ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent" }}>All channels</div>
-                              {allCh.map(ch => <div key={ch} onClick={() => { setClFilterChannel(ch); setClFilterDropdown(null); setChangelogPage(0); }} style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, color: clFilterChannel === ch ? "var(--accent)" : "var(--text-secondary)", fontWeight: clFilterChannel === ch ? 700 : 400, background: clFilterChannel === ch ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent", textTransform: "capitalize" }}>{ch}</div>)}
-                            </div>
+                            <>
+                              <div className="filter-menu" style={{ width: 150 }}>
+                                <div
+                                  className={`filter-option${!clFilterChannel ? " active" : ""}`}
+                                  onClick={() => { setClFilterChannel(null); setClFilterDropdown(null); setChangelogPage(0); }}
+                                >
+                                  All channels
+                                </div>
+                                {allCh.map((ch) => (
+                                  <div
+                                    key={ch}
+                                    className={`filter-option${clFilterChannel === ch ? " active" : ""}`}
+                                    style={{ textTransform: "capitalize" }}
+                                    onClick={() => { setClFilterChannel(ch); setClFilterDropdown(null); setChangelogPage(0); }}
+                                  >
+                                    {ch}
+                                  </div>
+                                ))}
+                              </div>
+                              <div style={{ position: "fixed", inset: 0, zIndex: 50 }} onClick={() => setClFilterDropdown(null)} />
+                            </>
                           )}
                         </div>
+
                         {(clFilterGameVer || clFilterChannel) && (
-                          <button onClick={() => { setClFilterGameVer(null); setClFilterChannel(null); setChangelogPage(0); }} style={{ height: 34, padding: "0 10px", borderRadius: 8, cursor: "pointer", border: "1px solid var(--border)", background: "transparent", color: "var(--text-muted)", fontSize: 12 }}>✕ Clear</button>
+                          <button
+                            type="button"
+                            className="filter-btn"
+                            onClick={() => { setClFilterGameVer(null); setClFilterChannel(null); setChangelogPage(0); }}
+                          >
+                            Clear
+                          </button>
                         )}
-                        {clFilterDropdown && <div style={{ position: "fixed", inset: 0, zIndex: 99 }} onClick={() => setClFilterDropdown(null)} />}
+
+                        {totalPages > 1 && (
+                          <div className="project-filters__spacer" style={{ display: "flex", justifyContent: "flex-end", gap: 4 }}>
+                            <button className="pg-btn" disabled={changelogPage === 0} onClick={() => setChangelogPage((p) => Math.max(0, p - 1))}>← Prev</button>
+                            {pages.map((p, idx) =>
+                              p === "..." ? (
+                                <span key={`e${idx}`} className="pg-ellipsis">…</span>
+                              ) : (
+                                <button key={p} className={`pg-btn${p === changelogPage ? " active" : ""}`} onClick={() => setChangelogPage(p as number)}>{(p as number) + 1}</button>
+                              )
+                            )}
+                            <button className="pg-btn" disabled={changelogPage >= totalPages - 1} onClick={() => setChangelogPage((p) => Math.min(totalPages - 1, p + 1))}>Next →</button>
+                          </div>
+                        )}
                       </div>
-                      {/* Pagination right */}
+
+                      {filteredChangelog.length === 0 ? (
+                        <div className="project-empty">No versions match the selected filters.</div>
+                      ) : filteredChangelog.slice(changelogPage * CHANGELOG_PER_PAGE, (changelogPage + 1) * CHANGELOG_PER_PAGE).map((v: any, idx: number) => {
+                        const installedMod2 = selInst?.installedMods.find((m: any) => m.id === detailItem!.id);
+                        const isThisVersionInstalled = installedMod2?.ver === v.version_number;
+                        const isAnyVersionInstalled = !!installedMod2;
+                        const isLatest = idx === 0 && changelogPage === 0 && !clFilterGameVer && !clFilterChannel;
+
+                        async function installVersion() {
+                          if (!selInst) { toast("Select an instance first", "warn"); return; }
+                          if (installingVersionId) return;
+                          setInstallingVersionId(v.id);
+                          setInstalling(true);
+                          setInstallProgress(0);
+
+                          try {
+                            const primaryFile = v.files?.find((f: any) => f.primary) || v.files?.[0];
+                            if (!primaryFile) throw new Error("Download file not found");
+
+                            const downloadUrl = primaryFile.url;
+                            const filename = primaryFile.filename;
+
+                            let p = 0;
+                            const progressInterval = setInterval(() => {
+                              p += Math.random() * 15 + 5;
+                              if (p >= 90) p = 90;
+                              setInstallProgress(p);
+                            }, 100);
+
+                            const { invoke } = await import("@tauri-apps/api/core");
+                            await invoke("download_mod", {
+                              url: downloadUrl,
+                              instanceId: selInst!.id.toString(),
+                              instanceName: selInst!.name,
+                              modType: detailItem!.type || "mod",
+                              filename,
+                              buildPath: selInst!.buildPath || gameDir || null,
+                            });
+
+                            clearInterval(progressInterval);
+                            setInstallProgress(100);
+
+                            setTimeout(() => {
+                              const withoutThis = selInst!.installedMods.filter((m: any) => m.id !== detailItem!.id);
+                              updateInstance(selInst!.id, {
+                                installedMods: [...withoutThis, {
+                                  id: detailItem!.id,
+                                  name: detailItem!.name,
+                                  loader: v.loaders?.[0] ?? detailItem!.loaders?.[0] ?? "",
+                                  iconUrl: detailItem!.iconUrl,
+                                  desc: detailItem!.desc,
+                                  ver: v.version_number,
+                                  filename,
+                                  downloadUrl,
+                                  type: detailItem!.type,
+                                  author: detailItem!.author,
+                                }],
+                              });
+                              addHistory({ id: Date.now(), action: "install", modId: detailItem!.id, modName: detailItem!.name, modIcon: detailItem!.iconUrl, instId: selInst!.id, instName: selInst!.name, ver: v.version_number, date: new Date().toISOString() });
+                              toast(`Installed ${detailItem!.name} ${v.version_number}`, "success");
+                              setInstalling(false);
+                              setInstallProgress(0);
+                              setInstallingVersionId(null);
+                            }, 1500);
+                          } catch (err) {
+                            console.error("Installation failed:", err);
+                            toast(`Failed to install: ${err}`, "warn");
+                            setInstalling(false);
+                            setInstallProgress(0);
+                            setInstallingVersionId(null);
+                          }
+                        }
+
+                        async function removeVersion() {
+                          if (!selInst) return;
+                          const modToRemove = selInst.installedMods.find((m: any) => m.id === detailItem!.id);
+                          if (modToRemove?.filename) {
+                            try {
+                              const { invoke } = await import("@tauri-apps/api/core");
+                              await invoke("delete_mod", {
+                                instanceId: selInst.id.toString(),
+                                instanceName: selInst.name,
+                                modType: detailItem!.type || "mod",
+                                filename: modToRemove.filename,
+                                buildPath: selInst.buildPath || gameDir || null,
+                              });
+                            } catch (err) {
+                              toast(`Failed to delete mod file: ${err}`, "warn");
+                            }
+                          } else {
+                            toast("Mod file not deleted (no filename stored)", "warn");
+                          }
+                          updateInstance(selInst.id, { installedMods: selInst.installedMods.filter((m: any) => m.id !== detailItem!.id) });
+                          toast(`Removed ${detailItem!.name}`, "info");
+                        }
+
+                        return (
+                          <div key={v.id} className="changelog-entry">
+                            <div className="changelog-head">
+                              <span className="ver-tag">{v.version_number}</span>
+                              {isLatest && <span className="project-chip project-chip--accent">Latest</span>}
+                              <span className="changelog-date">Released {relativeTime(v.date_published)}</span>
+                              <div className="changelog-actions">
+                                {isThisVersionInstalled ? (
+                                  <button className="btn btn-danger btn-sm" onClick={removeVersion} type="button">Remove</button>
+                                ) : installingVersionId === v.id ? (
+                                  <button className="btn btn-ghost btn-sm" disabled type="button">{Math.round(installProgress)}%</button>
+                                ) : (
+                                  <button
+                                    className={`btn btn-sm ${isAnyVersionInstalled ? "btn-ghost" : "btn-primary"}`}
+                                    onClick={installVersion}
+                                    disabled={!!installingVersionId}
+                                    type="button"
+                                  >
+                                    {isAnyVersionInstalled ? "Switch" : "Install"}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="project-chips" style={{ marginBottom: 10 }}>
+                              {(v.game_versions ?? []).slice(0, 4).map((gv: string) => (
+                                <span key={gv} className="project-chip project-chip--mono">{gv}</span>
+                              ))}
+                              {(v.game_versions ?? []).length > 4 && (
+                                <span className="project-chip">+{v.game_versions.length - 4}</span>
+                              )}
+                              {(v.loaders ?? []).map((l: string) => (
+                                <span key={l} className={`project-chip project-chip--${l.toLowerCase()}`}>{l}</span>
+                              ))}
+                            </div>
+
+                            {v.changelog ? (
+                              <div className="mod-description">
+                                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>{preprocessMarkdown(v.changelog)}</ReactMarkdown>
+                              </div>
+                            ) : (
+                              <div className="muted" style={{ fontSize: 12.5 }}>No changelog provided.</div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+
+            {tab === "versions" && (
+              <div>
+                {(() => {
+                  const allGameVers = Array.from(new Set(versionList.flatMap((v) => v.game_versions ?? []))).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+                  const allChannels = Array.from(new Set(versionList.map((v) => v.version_type ?? "release")));
+                  const totalPages = Math.ceil(filteredVersionList.length / VERSIONS_PER_PAGE);
+
+                  const pages: (number | "...")[] = [];
+                  for (let i = 0; i < totalPages; i++) {
+                    if (i === 0 || i === totalPages - 1 || Math.abs(i - versionsPage) <= 1) pages.push(i);
+                    else if (pages[pages.length - 1] !== "...") pages.push("...");
+                  }
+
+                  return (
+                    <div className="project-filters">
+                      <div className="clone-filters">
+                        <button
+                          type="button"
+                          className={`filter-btn${filterGameVer ? " active" : ""}`}
+                          onClick={() => { setFilterDropdown(filterDropdown === "gameVer" ? null : "gameVer"); setGameVerSearch(""); }}
+                        >
+                          {filterGameVer ?? "Game version"}
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="m6 9 6 6 6-6" /></svg>
+                        </button>
+                        {filterDropdown === "gameVer" && (
+                          <>
+                            <div className="filter-menu">
+                              <input
+                                autoFocus
+                                className="filter-menu__search"
+                                value={gameVerSearch}
+                                onChange={(e) => setGameVerSearch(e.target.value)}
+                                placeholder="Search versions…"
+                              />
+                              <div className="filter-menu__list">
+                                <div
+                                  className={`filter-option${!filterGameVer ? " active" : ""}`}
+                                  onClick={() => { setFilterGameVer(null); setFilterDropdown(null); setVersionsPage(0); setGameVerSearch(""); }}
+                                >
+                                  All versions
+                                </div>
+                                {allGameVers.filter((gv) => gv.includes(gameVerSearch)).map((gv) => (
+                                  <div
+                                    key={gv}
+                                    className={`filter-option${filterGameVer === gv ? " active" : ""}`}
+                                    onClick={() => { setFilterGameVer(gv); setFilterDropdown(null); setVersionsPage(0); setGameVerSearch(""); }}
+                                  >
+                                    {gv}
+                                  </div>
+                                ))}
+                                {allGameVers.filter((gv) => gv.includes(gameVerSearch)).length === 0 && (
+                                  <div className="filter-option filter-option--empty">No versions found</div>
+                                )}
+                              </div>
+                            </div>
+                            <div style={{ position: "fixed", inset: 0, zIndex: 50 }} onClick={() => setFilterDropdown(null)} />
+                          </>
+                        )}
+                      </div>
+
+                      <div className="clone-filters">
+                        <button
+                          type="button"
+                          className={`filter-btn${filterChannel ? " active" : ""}`}
+                          onClick={() => setFilterDropdown(filterDropdown === "channel" ? null : "channel")}
+                        >
+                          {filterChannel ? filterChannel.charAt(0).toUpperCase() + filterChannel.slice(1) : "Channel"}
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="m6 9 6 6 6-6" /></svg>
+                        </button>
+                        {filterDropdown === "channel" && (
+                          <>
+                            <div className="filter-menu" style={{ width: 150 }}>
+                              <div
+                                className={`filter-option${!filterChannel ? " active" : ""}`}
+                                onClick={() => { setFilterChannel(null); setFilterDropdown(null); setVersionsPage(0); }}
+                              >
+                                All channels
+                              </div>
+                              {allChannels.map((ch) => (
+                                <div
+                                  key={ch}
+                                  className={`filter-option${filterChannel === ch ? " active" : ""}`}
+                                  style={{ textTransform: "capitalize" }}
+                                  onClick={() => { setFilterChannel(ch); setFilterDropdown(null); setVersionsPage(0); }}
+                                >
+                                  {ch}
+                                </div>
+                              ))}
+                            </div>
+                            <div style={{ position: "fixed", inset: 0, zIndex: 50 }} onClick={() => setFilterDropdown(null)} />
+                          </>
+                        )}
+                      </div>
+
+                      {(filterGameVer || filterChannel) && (
+                        <button
+                          type="button"
+                          className="filter-btn"
+                          onClick={() => { setFilterGameVer(null); setFilterChannel(null); setVersionsPage(0); }}
+                        >
+                          Clear
+                        </button>
+                      )}
+
                       {totalPages > 1 && (
-                        <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", gap: 4 }}>
-                          {paginationPill(<><svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M15 18l-6-6 6-6"/></svg> Prev</>, () => setChangelogPage(p => Math.max(0, p - 1)), false, changelogPage === 0)}
-                          {pages.map((p, idx) => p === "..." ? <span key={`e${idx}`} style={{ padding: "0 4px", fontSize: 12, color: "var(--text-muted)", display: "flex", alignItems: "center" }}>…</span> : <React.Fragment key={p}>{paginationPill(String((p as number) + 1), () => setChangelogPage(p as number), p === changelogPage)}</React.Fragment>)}
-                          {paginationPill(<>Next <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M9 18l6-6-6-6"/></svg></>, () => setChangelogPage(p => Math.min(totalPages - 1, p + 1)), false, changelogPage >= totalPages - 1)}
+                        <div className="project-filters__spacer" style={{ display: "flex", justifyContent: "flex-end", gap: 4 }}>
+                          <button className="pg-btn" disabled={versionsPage === 0} onClick={() => setVersionsPage((p) => Math.max(0, p - 1))}>← Prev</button>
+                          {pages.map((p, idx) =>
+                            p === "..." ? (
+                              <span key={`e${idx}`} className="pg-ellipsis">…</span>
+                            ) : (
+                              <button key={p} className={`pg-btn${p === versionsPage ? " active" : ""}`} onClick={() => setVersionsPage(p as number)}>{(p as number) + 1}</button>
+                            )
+                          )}
+                          <button className="pg-btn" disabled={versionsPage >= totalPages - 1} onClick={() => setVersionsPage((p) => Math.min(totalPages - 1, p + 1))}>Next →</button>
                         </div>
                       )}
                     </div>
+                  );
+                })()}
 
-                    {/* Entries */}
-                    {filteredChangelog.length === 0 ? (
-                      <div style={{ color: "var(--text-muted)", padding: 40, textAlign: "center", fontSize: 13 }}>No versions match the selected filters.</div>
-                    ) : filteredChangelog.slice(changelogPage * CHANGELOG_PER_PAGE, (changelogPage + 1) * CHANGELOG_PER_PAGE).map((v: any, idx: number) => {
-                      const installedMod = selInst?.installedMods.find((m: any) => m.id === detailItem!.id);
-                      const isThisVersionInstalled = installedMod?.ver === v.version_number;
-                      const isAnyVersionInstalled = !!installedMod;
-                      const isLatest = idx === 0 && changelogPage === 0 && !clFilterGameVer && !clFilterChannel;
+                {loadingVersions ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {[...Array(8)].map((_, i) => <div key={i} className="skeleton" style={{ height: 48, borderRadius: 4 }} />)}
+                  </div>
+                ) : versionList.length === 0 ? (
+                  <div className="project-empty">No versions found.</div>
+                ) : filteredVersionList.length === 0 ? (
+                  <div className="project-empty">No versions match the selected filters.</div>
+                ) : (
+                  <div className="ver-table">
+                    <div className="ver-head">
+                      <div>Name</div>
+                      <div>Game version</div>
+                      <div>Platforms</div>
+                      <div>Published</div>
+                      <div />
+                    </div>
 
-                      async function installVersion() {
+                    {filteredVersionList.slice(versionsPage * VERSIONS_PER_PAGE, (versionsPage + 1) * VERSIONS_PER_PAGE).map((v) => {
+                      const installedMod2 = selInst?.installedMods.find((m: any) => m.id === detailItem!.id);
+                      const isThisInstalled = installedMod2?.ver === v.version_number;
+                      const isAnyInstalled = !!installedMod2;
+
+                      async function installVer() {
                         if (!selInst) { toast("Select an instance first", "warn"); return; }
                         if (installingVersionId) return;
                         setInstallingVersionId(v.id);
                         setInstalling(true);
                         setInstallProgress(0);
-                        
+
                         try {
-                          // Получаем URL для скачивания
                           const primaryFile = v.files?.find((f: any) => f.primary) || v.files?.[0];
-                          if (!primaryFile) {
-                            throw new Error('Download file not found');
-                          }
-                          
+                          if (!primaryFile) throw new Error("Download file not found");
+
                           const downloadUrl = primaryFile.url;
                           const filename = primaryFile.filename;
-                          
-                          // Симуляция прогресса
+
                           let p = 0;
                           const progressInterval = setInterval(() => {
                             p += Math.random() * 15 + 5;
                             if (p >= 90) p = 90;
                             setInstallProgress(p);
                           }, 100);
-                          
-                          // Скачиваем файл
-                          const { invoke } = await import('@tauri-apps/api/core');
-                          await invoke('download_mod', {
+
+                          const { invoke } = await import("@tauri-apps/api/core");
+                          await invoke("download_mod", {
                             url: downloadUrl,
                             instanceId: selInst!.id.toString(),
                             instanceName: selInst!.name,
-                            modType: detailItem!.type || 'mod',
-                            filename: filename,
-                            buildPath: selInst!.buildPath || gameDir || null
+                            modType: detailItem!.type || "mod",
+                            filename,
+                            buildPath: selInst!.buildPath || gameDir || null,
                           });
-                          
+
                           clearInterval(progressInterval);
                           setInstallProgress(100);
-                          
+
                           setTimeout(() => {
-                            const withoutThis = selInst!.installedMods.filter((m: any) => m.id !== detailItem!.id);
-                            updateInstance(selInst!.id, { 
-                              installedMods: [...withoutThis, { 
-                                id: detailItem!.id, 
-                                name: detailItem!.name, 
-                                loader: v.loaders?.[0] ?? detailItem!.loaders?.[0] ?? "", 
-                                iconUrl: detailItem!.iconUrl, 
-                                desc: detailItem!.desc, 
+                            const without = selInst!.installedMods.filter((m: any) => m.id !== detailItem!.id);
+                            updateInstance(selInst!.id, {
+                              installedMods: [...without, {
+                                id: detailItem!.id,
+                                name: detailItem!.name,
+                                loader: v.loaders?.[0] ?? detailItem!.loaders?.[0] ?? "",
+                                iconUrl: detailItem!.iconUrl,
+                                desc: detailItem!.desc,
                                 ver: v.version_number,
-                                filename: filename,
-                                downloadUrl: downloadUrl,
+                                filename,
+                                downloadUrl,
                                 type: detailItem!.type,
-                                author: detailItem!.author
-                              }] 
+                                author: detailItem!.author,
+                              }],
                             });
                             addHistory({ id: Date.now(), action: "install", modId: detailItem!.id, modName: detailItem!.name, modIcon: detailItem!.iconUrl, instId: selInst!.id, instName: selInst!.name, ver: v.version_number, date: new Date().toISOString() });
-                            toast(`Installed ${detailItem!.name} ${v.version_number}`, "success");
-                            setInstalling(false); 
-                            setInstallProgress(0); 
+                            toast(`${isAnyInstalled ? "Switched to" : "Installed"} ${detailItem!.name} ${v.version_number}`, "success");
+                            setInstalling(false);
+                            setInstallProgress(0);
                             setInstallingVersionId(null);
                           }, 1500);
                         } catch (err) {
-                          console.error('Installation failed:', err);
+                          console.error("Installation failed:", err);
                           toast(`Failed to install: ${err}`, "warn");
                           setInstalling(false);
                           setInstallProgress(0);
@@ -1051,1019 +1308,430 @@ export default function ModDetailPage() {
                         }
                       }
 
-                      async function removeVersion() {
+                      async function removeVer() {
                         if (!selInst) return;
                         const modToRemove = selInst.installedMods.find((m: any) => m.id === detailItem!.id);
-                        console.log('🗑️ Attempting to remove version:', {
-                          modId: detailItem!.id,
-                          modName: detailItem!.name,
-                          modToRemove: modToRemove,
-                          hasFilename: !!modToRemove?.filename
-                        });
-                        
                         if (modToRemove?.filename) {
                           try {
-                            console.log('🗑️ Deleting mod file:', modToRemove.filename);
-                            const { invoke } = await import('@tauri-apps/api/core');
-                            await invoke('delete_mod', {
+                            const { invoke } = await import("@tauri-apps/api/core");
+                            await invoke("delete_mod", {
                               instanceId: selInst.id.toString(),
                               instanceName: selInst.name,
-                              modType: detailItem!.type || 'mod',
+                              modType: detailItem!.type || "mod",
                               filename: modToRemove.filename,
-                              buildPath: selInst.buildPath || gameDir || null
+                              buildPath: selInst.buildPath || gameDir || null,
                             });
-                            console.log('✅ Mod file deleted successfully');
                           } catch (err) {
-                            console.error('❌ Failed to delete mod file:', err);
-                            toast(`Failed to delete mod file: ${err}`, "warn");
+                            console.error("Failed to delete mod file:", err);
                           }
-                        } else {
-                          console.warn('⚠️ No filename found for mod, cannot delete file');
-                          toast(`Warning: Mod file not deleted (no filename stored)`, "warn");
                         }
                         updateInstance(selInst.id, { installedMods: selInst.installedMods.filter((m: any) => m.id !== detailItem!.id) });
                         toast(`Removed ${detailItem!.name}`, "info");
                       }
 
                       return (
-                        <div key={v.id} style={{ paddingBottom: 24, marginBottom: 24, borderBottom: "1px solid var(--border-light)" }}>
-                          <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
-                            {/* Green dot for latest version */}
-                            {isLatest && (
-                              <div style={{ 
-                                width: 8, 
-                                height: 8, 
-                                borderRadius: "50%", 
-                                background: "var(--accent)", 
-                                marginTop: 6,
-                                boxShadow: "0 0 8px var(--accent)",
-                                flexShrink: 0
-                              }} />
-                            )}
-                            
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              {/* Version info row */}
-                              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                                <span style={{ fontSize: 15, fontWeight: 800, padding: "4px 12px", borderRadius: 8, background: "color-mix(in srgb, var(--accent) 15%, var(--bg-raised))", border: "1px solid var(--accent)", color: "var(--accent)", fontFamily: "'JetBrains Mono',monospace" }}>{v.version_number}</span>
-                                {isLatest && (
-                                  <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 6, background: "color-mix(in srgb, var(--accent) 20%, var(--bg-raised))", border: "1px solid color-mix(in srgb, var(--accent) 50%, transparent)", color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.03em" }}>Latest</span>
-                                )}
-                                <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>Released {relativeTime(v.date_published)}</span>
-                                <div style={{ marginLeft: "auto" }}>
-                                  {isThisVersionInstalled ? (
-                                    <button className="cl-btn-remove" onClick={removeVersion} style={{ height: 32, padding: "0 14px", borderRadius: 7, border: "1px solid #f87171", background: "color-mix(in srgb, #f87171 10%, var(--bg-raised))", color: "#f87171", fontSize: 13, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-                                      <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth={2}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                                      Remove
-                                    </button>
-                                  ) : installingVersionId === v.id ? (
-                                    <button disabled style={{ height: 32, padding: "0 14px", borderRadius: 7, border: "1px solid var(--accent)", background: "var(--accent)", color: "#000", fontSize: 13, fontWeight: 700, cursor: "default", display: "flex", alignItems: "center", gap: 6, animation: "install-pulse 0.8s ease-in-out infinite", minWidth: 100 }}>
-                                      {Math.round(installProgress)}%
-                                    </button>
-                                  ) : (
-                                    <button className={isAnyVersionInstalled ? "cl-btn-switch" : "cl-btn-install"} onClick={installVersion} disabled={!!installingVersionId} style={{ height: 32, padding: "0 14px", borderRadius: 7, border: "1px solid var(--accent)", background: isAnyVersionInstalled ? "color-mix(in srgb, var(--accent) 10%, var(--bg-raised))" : "var(--accent)", color: isAnyVersionInstalled ? "var(--accent)" : "#000", fontSize: 13, fontWeight: 700, cursor: installingVersionId ? "default" : "pointer", display: "flex", alignItems: "center", gap: 6, opacity: installingVersionId ? 0.5 : 1 }}>
-                                      <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M12 3v13M6 11l6 6 6-6"/><path d="M4 20h16"/></svg>
-                                      {isAnyVersionInstalled ? "Switch" : "Install"}
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Game versions + Loaders row */}
-                              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
-                                {/* Minecraft versions */}
-                                {(v.game_versions ?? []).slice(0, 4).map((gv: string) => (
-                                  <span key={gv} style={{ fontSize: 11, fontWeight: 600, padding: "3px 8px", borderRadius: 5, background: "var(--bg-raised)", border: "1px solid var(--border)", color: "var(--text-secondary)", fontFamily: "'JetBrains Mono',monospace" }}>
-                                    {gv}
-                                  </span>
-                                ))}
-                                {(v.game_versions ?? []).length > 4 && (
-                                  <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 600, padding: "3px 6px" }}>
-                                    +{v.game_versions.length - 4} more
-                                  </span>
-                                )}
-                                
-                                {/* Loaders */}
-                                {v.loaders?.map((l: string) => {
-                                  const col = LOADER_COLORS[l.toLowerCase()] ?? "#94a3b8";
-                                  return (
-                                    <span key={l} style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 5, background: col + "22", border: `1px solid ${col}88`, color: col, textTransform: "uppercase", letterSpacing: "0.03em" }}>
-                                      {l}
-                                    </span>
-                                  );
-                                })}
-                              </div>
-
-                              {/* Changelog content */}
-                              {v.changelog
-                                ? <div className="mod-description" style={{ fontSize: 13, lineHeight: 1.65, color: "var(--text-secondary)" }}><ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>{preprocessMarkdown(v.changelog)}</ReactMarkdown></div>
-                                : <div style={{ fontSize: 13, color: "var(--text-muted)", fontStyle: "italic" }}>No changelog provided.</div>
-                              }
+                        <div key={v.id} className={`ver-row${isThisInstalled ? " selected" : ""}`}>
+                          <div className="ver-row__name">
+                            <div className="ver-row__version-row" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <span className={`ver-row__version${isThisInstalled ? " installed" : ""}`}>{v.version_number}</span>
+                              {isThisInstalled && <span className="project-chip project-chip--accent">Installed</span>}
                             </div>
+                            {v.name !== v.version_number && <div className="ver-row__title">{v.name}</div>}
+                          </div>
+
+                          <div className="project-chips">
+                            {(v.game_versions ?? []).slice(0, 2).map((gv: string) => (
+                              <span key={gv} className="project-chip project-chip--mono">{gv}</span>
+                            ))}
+                            {(v.game_versions ?? []).length > 2 && <span className="project-chip">+{v.game_versions.length - 2}</span>}
+                          </div>
+
+                          <div className="project-chips">
+                            {(v.loaders ?? []).map((l: string) => (
+                              <span key={l} className={`project-chip project-chip--${l.toLowerCase()}`}>{l}</span>
+                            ))}
+                          </div>
+
+                          <div className="ver-row__date">{relativeTime(v.date_published)}</div>
+
+                          <div className="ver-row__action">
+                            {isThisInstalled ? (
+                              <button className="btn btn-danger btn-sm" onClick={removeVer} type="button">Remove</button>
+                            ) : installingVersionId === v.id ? (
+                              <button className="btn btn-ghost btn-sm" disabled type="button">{Math.round(installProgress)}%</button>
+                            ) : (
+                              <button
+                                className={`btn btn-sm ${isAnyInstalled ? "btn-ghost" : "btn-primary"}`}
+                                onClick={installVer}
+                                disabled={!!installingVersionId}
+                                type="button"
+                              >
+                                {isAnyInstalled ? "Switch" : "Install"}
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
                     })}
-                  </>
-                );
-              })()}
-            </div>
-          )}
-
-          {tab === "versions" && (
-            <div>
-              {/* Filter bar */}
-              {(() => {
-                const allGameVers = Array.from(new Set(versionList.flatMap(v => v.game_versions ?? []))).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-                const allChannels = Array.from(new Set(versionList.map(v => v.version_type ?? "release")));
-                const filteredList = versionList.filter(v => {
-                  if (filterGameVer && !(v.game_versions ?? []).includes(filterGameVer)) return false;
-                  if (filterChannel && (v.version_type ?? "release") !== filterChannel) return false;
-                  return true;
-                });
-
-                return (
-                  <>
-                    <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
-                    <div style={{ display: "flex", gap: 8, position: "relative", alignItems: "center" }}>
-                      {/* Game versions filter */}
-                      <div style={{ position: "relative" }}>
-                        <button
-                          onClick={() => { setFilterDropdown(filterDropdown === "gameVer" ? null : "gameVer"); setGameVerSearch(""); }}
-                          style={{
-                            height: 34, padding: "0 12px", borderRadius: 8, cursor: "pointer",
-                            border: `1px solid ${filterGameVer ? "var(--accent)" : "var(--border)"}`,
-                            background: filterGameVer ? "color-mix(in srgb, var(--accent) 12%, var(--bg-raised))" : "var(--bg-raised)",
-                            color: filterGameVer ? "var(--accent)" : "var(--text-secondary)",
-                            fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 7,
-                          }}
-                        >
-                          <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                          {filterGameVer ?? "Game versions"}
-                          <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M6 9l6 6 6-6"/></svg>
-                        </button>
-                        {filterDropdown === "gameVer" && (
-                          <div style={{ position: "absolute", top: 38, left: 0, zIndex: 100, background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 10, padding: 6, minWidth: 180, boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}>
-                            {/* Search input */}
-                            <div style={{ position: "relative", marginBottom: 4 }}>
-                              <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth={2} style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
-                                <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-                              </svg>
-                              <input
-                                autoFocus
-                                value={gameVerSearch}
-                                onChange={e => setGameVerSearch(e.target.value)}
-                                placeholder="Search versions..."
-                                style={{ width: "100%", padding: "6px 8px 6px 28px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--bg-raised)", color: "var(--text-primary)", fontSize: 12, outline: "none", boxSizing: "border-box" }}
-                              />
-                            </div>
-                            <div style={{ maxHeight: 220, overflowY: "auto" }}>
-                              <div
-                                onClick={() => { setFilterGameVer(null); setFilterDropdown(null); setVersionsPage(0); setGameVerSearch(""); }}
-                                style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, color: !filterGameVer ? "var(--accent)" : "var(--text-secondary)", fontWeight: !filterGameVer ? 700 : 400, background: !filterGameVer ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent" }}
-                              >All versions</div>
-                              {allGameVers.filter(gv => gv.includes(gameVerSearch)).map(gv => (
-                                <div key={gv}
-                                  onClick={() => { setFilterGameVer(gv); setFilterDropdown(null); setVersionsPage(0); setGameVerSearch(""); }}
-                                  style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, fontFamily: "'JetBrains Mono',monospace", color: filterGameVer === gv ? "var(--accent)" : "var(--text-secondary)", fontWeight: filterGameVer === gv ? 700 : 400, background: filterGameVer === gv ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent" }}
-                                >{gv}</div>
-                              ))}
-                              {allGameVers.filter(gv => gv.includes(gameVerSearch)).length === 0 && (
-                                <div style={{ padding: "7px 10px", fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>No versions found</div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Channel filter */}
-                      <div style={{ position: "relative" }}>
-                        <button
-                          onClick={() => setFilterDropdown(filterDropdown === "channel" ? null : "channel")}
-                          style={{
-                            height: 34, padding: "0 12px", borderRadius: 8, cursor: "pointer",
-                            border: `1px solid ${filterChannel ? "var(--accent)" : "var(--border)"}`,
-                            background: filterChannel ? "color-mix(in srgb, var(--accent) 12%, var(--bg-raised))" : "var(--bg-raised)",
-                            color: filterChannel ? "var(--accent)" : "var(--text-secondary)",
-                            fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 7,
-                          }}
-                        >
-                          <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                          {filterChannel ? filterChannel.charAt(0).toUpperCase() + filterChannel.slice(1) : "Channels"}
-                          <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M6 9l6 6 6-6"/></svg>
-                        </button>
-                        {filterDropdown === "channel" && (
-                          <div style={{ position: "absolute", top: 38, left: 0, zIndex: 100, background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 10, padding: 6, minWidth: 140, boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}>
-                            <div
-                              onClick={() => { setFilterChannel(null); setFilterDropdown(null); setVersionsPage(0); }}
-                              style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, color: !filterChannel ? "var(--accent)" : "var(--text-secondary)", fontWeight: !filterChannel ? 700 : 400, background: !filterChannel ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent" }}
-                            >All channels</div>
-                            {allChannels.map(ch => (
-                              <div key={ch}
-                                onClick={() => { setFilterChannel(ch); setFilterDropdown(null); setVersionsPage(0); }}
-                                style={{ padding: "7px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, color: filterChannel === ch ? "var(--accent)" : "var(--text-secondary)", fontWeight: filterChannel === ch ? 700 : 400, background: filterChannel === ch ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent", textTransform: "capitalize" }}
-                              >{ch}</div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Clear filters */}
-                      {(filterGameVer || filterChannel) && (
-                        <button
-                          onClick={() => { setFilterGameVer(null); setFilterChannel(null); setVersionsPage(0); }}
-                          style={{ height: 34, padding: "0 10px", borderRadius: 8, cursor: "pointer", border: "1px solid var(--border)", background: "transparent", color: "var(--text-muted)", fontSize: 12 }}
-                        >✕ Clear</button>
-                      )}
-
-                      {/* Close dropdown on outside click */}
-                      {filterDropdown && (
-                        <div style={{ position: "fixed", inset: 0, zIndex: 99 }} onClick={() => setFilterDropdown(null)} />
-                      )}
-                    </div>{/* end inner filters */}
-
-                      {/* Pagination — sibling of filters, pushed right */}
-                      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
-                        {(() => {
-                          const totalPages = Math.ceil(filteredVersionList.length / VERSIONS_PER_PAGE);
-                          if (totalPages <= 1) return null;
-
-                          const pill = (content2: React.ReactNode, onClick: () => void, active = false, disabled = false) => (
-                            <button
-                              onClick={onClick}
-                              disabled={disabled}
-                              style={{
-                                height: 32, padding: "0 12px", borderRadius: 8,
-                                border: "1px solid var(--border)",
-                                background: active ? "var(--accent)" : "var(--bg-raised)",
-                                color: active ? "#000" : disabled ? "var(--text-muted)" : "var(--text-secondary)",
-                                cursor: disabled ? "default" : "pointer",
-                                fontSize: 12, fontWeight: active ? 700 : 500,
-                                display: "flex", alignItems: "center", gap: 5,
-                                transition: "background .12s, color .12s",
-                                whiteSpace: "nowrap",
-                              }}
-                            >{content2}</button>
-                          );
-
-                          const pages: (number | "...")[] = [];
-                          for (let i = 0; i < totalPages; i++) {
-                            if (i === 0 || i === totalPages - 1 || Math.abs(i - versionsPage) <= 1) {
-                              pages.push(i);
-                            } else if (pages[pages.length - 1] !== "...") {
-                              pages.push("...");
-                            }
-                          }
-
-                          const from = versionsPage * VERSIONS_PER_PAGE + 1;
-                          const to = Math.min((versionsPage + 1) * VERSIONS_PER_PAGE, filteredVersionList.length);
-
-                          return (
-                            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                              {pill(<><svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M15 18l-6-6 6-6"/></svg> Prev</>, () => setVersionsPage(p => Math.max(0, p - 1)), false, versionsPage === 0)}
-                              {pages.map((p, idx) =>
-                                p === "..." ? (
-                                  <span key={`e${idx}`} style={{ padding: "0 4px", fontSize: 12, color: "var(--text-muted)" }}>…</span>
-                                ) : (
-                                  pill(String((p as number) + 1), () => setVersionsPage(p as number), p === versionsPage)
-                                )
-                              )}
-                              {pill(<>Next <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M9 18l6-6-6-6"/></svg></>, () => setVersionsPage(p => Math.min(totalPages - 1, p + 1)), false, versionsPage >= totalPages - 1)}
-
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>{/* outer row */}
-                  </>
-                );
-              })()}
-
-
-
-              {loadingVersions ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                  {[...Array(8)].map((_, i) => <div key={i} className="skeleton" style={{ height: 56, borderRadius: 6, marginBottom: 1 }} />)}
-                </div>
-              ) : versionList.length === 0 ? (
-                <div style={{ color: "var(--text-muted)", padding: 60, textAlign: "center", fontSize: 13 }}>No versions found.</div>
-              ) : filteredVersionList.length === 0 ? (
-                <div style={{ color: "var(--text-muted)", padding: 60, textAlign: "center", fontSize: 13 }}>No versions match the selected filters.</div>
-              ) : (
-                <div>
-
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 140px 120px 100px 100px", padding: "0 14px 8px", borderBottom: "1px solid var(--border)", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", color: "var(--text-muted)", gap: 12 }}>
-                    <div>Name</div><div>Game version</div><div>Platforms</div><div>Published</div><div style={{ textAlign: "right" }}></div>
                   </div>
+                )}
+              </div>
+            )}
 
-                  {filteredVersionList.slice(versionsPage * VERSIONS_PER_PAGE, (versionsPage + 1) * VERSIONS_PER_PAGE).map((v) => {
-                    const installedMod = selInst?.installedMods.find((m: any) => m.id === detailItem!.id);
-                    const isThisInstalled = installedMod?.ver === v.version_number;
-                    const isAnyInstalled = !!installedMod;
+            {tab === "screenshots" && (
+              <div>
+                {gallery.length > 0 ? (
+                  <div className="screenshot-grid">
+                    {gallery.map((img: any, idx: number) => (
+                      <div key={idx} className="screenshot-item" onClick={() => setViewingScreenshot(img.url)}>
+                        <img src={img.url} alt={img.title || "Screenshot"} loading="lazy" />
+                        {img.title && <div className="screenshot-item__caption">{img.title}</div>}
+                      </div>
+                    ))}
+                  </div>
+                ) : detailItem.featured_image ? (
+                  <div className="screenshot-single" style={{ cursor: "pointer" }} onClick={() => setViewingScreenshot(detailItem.featured_image)}>
+                    <img src={detailItem.featured_image} alt="Screenshot" />
+                  </div>
+                ) : (
+                  <div className="project-empty">No screenshots available.</div>
+                )}
+              </div>
+            )}
 
-                    async function installVer() {
-                      if (!selInst) { toast("Select an instance first", "warn"); return; }
-                      if (installingVersionId) return;
-                      setInstallingVersionId(v.id);
-                      setInstalling(true);
-                      setInstallProgress(0);
-                      
-                      try {
-                        // Получаем URL для скачивания
-                        const primaryFile = v.files?.find((f: any) => f.primary) || v.files?.[0];
-                        if (!primaryFile) {
-                          throw new Error('Download file not found');
-                        }
-                        
-                        const downloadUrl = primaryFile.url;
-                        const filename = primaryFile.filename;
-                        
-                        // Симуляция прогресса
-                        let p = 0;
-                        const progressInterval = setInterval(() => {
-                          p += Math.random() * 15 + 5;
-                          if (p >= 90) p = 90;
-                          setInstallProgress(p);
-                        }, 100);
-                        
-                        // Скачиваем файл
-                        const { invoke } = await import('@tauri-apps/api/core');
-                        await invoke('download_mod', {
-                          url: downloadUrl,
-                          instanceId: selInst!.id.toString(),
-                          instanceName: selInst!.name,
-                          modType: detailItem!.type || 'mod',
-                          filename: filename,
-                          buildPath: selInst!.buildPath || gameDir || null
-                        });
-                        
-                        clearInterval(progressInterval);
-                        setInstallProgress(100);
-                        
-                        setTimeout(() => {
-                          const without = selInst!.installedMods.filter((m: any) => m.id !== detailItem!.id);
-                          updateInstance(selInst!.id, { 
-                            installedMods: [...without, { 
-                              id: detailItem!.id, 
-                              name: detailItem!.name, 
-                              loader: v.loaders?.[0] ?? detailItem!.loaders?.[0] ?? "", 
-                              iconUrl: detailItem!.iconUrl, 
-                              desc: detailItem!.desc, 
-                              ver: v.version_number,
-                              filename: filename,
-                              downloadUrl: downloadUrl,
-                              type: detailItem!.type,
-                              author: detailItem!.author
-                            }] 
-                          });
-                          addHistory({ id: Date.now(), action: "install", modId: detailItem!.id, modName: detailItem!.name, modIcon: detailItem!.iconUrl, instId: selInst!.id, instName: selInst!.name, ver: v.version_number, date: new Date().toISOString() });
-                          toast(`${isAnyInstalled ? "Switched to" : "Installed"} ${detailItem!.name} ${v.version_number}`, "success");
-                          setInstalling(false); 
-                          setInstallProgress(0); 
-                          setInstallingVersionId(null);
-                        }, 1500);
-                      } catch (err) {
-                        console.error('Installation failed:', err);
-                        toast(`Failed to install: ${err}`, "warn");
-                        setInstalling(false);
-                        setInstallProgress(0);
-                        setInstallingVersionId(null);
-                      }
-                    }
-
-                    async function removeVer() {
-                      if (!selInst) return;
-                      const modToRemove = selInst.installedMods.find((m: any) => m.id === detailItem!.id);
-                      if (modToRemove?.filename) {
-                        try {
-                          const { invoke } = await import('@tauri-apps/api/core');
-                          await invoke('delete_mod', {
-                            instanceId: selInst.id.toString(),
-                            instanceName: selInst.name,
-                            modType: detailItem!.type || 'mod',
-                            filename: modToRemove.filename,
-                            buildPath: selInst.buildPath || gameDir || null
-                          });
-                        } catch (err) {
-                          console.error('Failed to delete mod file:', err);
-                        }
-                      }
-                      updateInstance(selInst.id, { installedMods: selInst.installedMods.filter((m: any) => m.id !== detailItem!.id) });
-                      toast(`Removed ${detailItem!.name}`, "info");
-                    }
-
-                    return (
+            {tab === "dependencies" && (
+              <div>
+                {loadingDeps ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {[...Array(3)].map((_, i) => <div key={i} className="skeleton" style={{ height: 52, borderRadius: 4 }} />)}
+                  </div>
+                ) : !dependencies?.length ? (
+                  <div className="project-empty">No dependencies listed.</div>
+                ) : (
+                  <div className="dep-list">
+                    {dependencies.map((dep: any) => (
                       <div
-                        key={v.id}
-                        className="ver-row"
-                        style={{
-                          display: "grid", gridTemplateColumns: "1fr 140px 120px 100px 100px",
-                          padding: "11px 14px", gap: 12, alignItems: "center",
-                          borderBottom: "1px solid var(--border-light)",
-                          borderLeft: isThisInstalled ? "3px solid var(--accent)" : "3px solid transparent",
-                          background: isThisInstalled ? "color-mix(in srgb, var(--accent) 6%, var(--bg-raised))" : "transparent",
+                        key={dep.id}
+                        className="dep-item"
+                        onClick={() => {
+                          openModDetail({
+                            id: dep.id,
+                            name: dep.title,
+                            desc: dep.description,
+                            iconUrl: dep.icon_url,
+                            loaders: dep.loaders || [],
+                            dl: dep.downloads || 0,
+                            r: dep.followers || 0,
+                            ver: "",
+                            featured_image: dep.featured_gallery || dep.icon_url,
+                          }, "mod-detail");
                         }}
                       >
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: isThisInstalled ? "var(--accent)" : "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {v.version_number}
-                            </span>
-                            {isThisInstalled && <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 5px", borderRadius: 3, background: "color-mix(in srgb, var(--accent) 20%, var(--bg-raised))", color: "var(--accent)", flexShrink: 0 }}>installed</span>}
-                          </div>
-                          <div style={{ fontSize: 11, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {v.name !== v.version_number ? v.name : ""}
-                          </div>
+                        {dep.icon_url ? (
+                          <img src={dep.icon_url} alt={dep.title} />
+                        ) : (
+                          <div style={{ width: 32, height: 32, borderRadius: 4, background: "var(--surface-2)", flexShrink: 0 }} />
+                        )}
+                        <div className="dep-item__info">
+                          <div className="dep-item__name">{dep.title}</div>
+                          <div className="dep-item__desc">{dep.description}</div>
                         </div>
-
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
-                          {(v.game_versions ?? []).slice(0, 2).map((gv: string) => (
-                            <span key={gv} style={{ fontSize: 10, fontWeight: 600, padding: "2px 6px", borderRadius: 4, background: "var(--bg-raised)", border: "1px solid var(--border)", color: "var(--text-secondary)", fontFamily: "'JetBrains Mono',monospace" }}>{gv}</span>
-                          ))}
-                          {(v.game_versions ?? []).length > 2 && <span style={{ fontSize: 10, color: "var(--text-muted)", padding: "2px 4px" }}>+{v.game_versions.length - 2}</span>}
-                        </div>
-
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                          {(v.loaders ?? []).map((l: string) => {
-                            const col = LOADER_COLORS[l.toLowerCase()] ?? "#94a3b8";
-                            return <span key={l} style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 4, background: col + "22", border: `1px solid ${col}66`, color: col, textTransform: "capitalize" }}>{l}</span>;
-                          })}
-                        </div>
-
-                        <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{relativeTime(v.date_published)}</div>
-
-                        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                          {isThisInstalled ? (
-                            <button className="cl-btn-remove" onClick={removeVer} style={{ height: 28, padding: "0 12px", borderRadius: 6, border: "1px solid #f87171", background: "color-mix(in srgb, #f87171 10%, var(--bg-raised))", color: "#f87171", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
-                              <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth={2}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                              Remove
-                            </button>
-                          ) : installingVersionId === v.id ? (
-                            <button disabled style={{ height: 28, padding: "0 12px", borderRadius: 6, border: "1px solid var(--accent)", background: "var(--accent)", color: "#000", fontSize: 12, fontWeight: 700, cursor: "default", display: "flex", alignItems: "center", animation: "install-pulse 0.8s ease-in-out infinite", minWidth: 80 }}>
-                              {Math.round(installProgress)}%
-                            </button>
-                          ) : (
-                            <button className={isAnyInstalled ? "cl-btn-switch" : "cl-btn-install"} onClick={installVer} disabled={!!installingVersionId} style={{ height: 28, padding: "0 12px", borderRadius: 6, border: "1px solid var(--accent)", background: isAnyInstalled ? "color-mix(in srgb, var(--accent) 10%, var(--bg-raised))" : "var(--accent)", color: isAnyInstalled ? "var(--accent)" : "#000", fontSize: 12, fontWeight: 700, cursor: installingVersionId ? "default" : "pointer", display: "flex", alignItems: "center", gap: 5, opacity: installingVersionId ? 0.5 : 1 }}>
-                              <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path d="M12 3v13M6 11l6 6 6-6"/><path d="M4 20h16"/></svg>
-                              {isAnyInstalled ? "Switch" : "Install"}
-                            </button>
-                          )}
+                        <div className="dep-item__actions">
+                          <span className="project-chip project-chip--accent">required</span>
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              (async () => { try { await open(`${MODRINTH_URL}/mod/${dep.slug ?? dep.id}`); } catch {} })();
+                            }}
+                            type="button"
+                          >
+                            Modrinth
+                          </button>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {tab === "screenshots" && (
-            <div>
-              {gallery.length > 0 ? (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  {gallery.map((img: any, idx: number) => (
-                    <div 
-                      key={idx} 
-                      style={{ 
-                        borderRadius: 8, 
-                        overflow: "hidden", 
-                        border: "1px solid var(--border)",
-                        cursor: "pointer",
-                        transition: "transform 0.2s ease, box-shadow 0.2s ease",
-                        transform: hoveredScreenshot === idx ? "scale(1.02)" : "scale(1)",
-                        boxShadow: hoveredScreenshot === idx ? "0 8px 24px rgba(0,0,0,0.3)" : "none"
-                      }}
-                      onClick={() => setViewingScreenshot(img.url)}
-                      onMouseEnter={() => setHoveredScreenshot(idx)}
-                      onMouseLeave={() => setHoveredScreenshot(null)}
-                    >
-                      <img src={img.url} alt={img.title || "Screenshot"} style={{ width: "100%", display: "block" }} />
-                      {img.title && <div style={{ padding: "8px 10px", fontSize: 12, color: "var(--text-secondary)", borderTop: "1px solid var(--border)" }}>{img.title}</div>}
-                    </div>
-                  ))}
-                </div>
-              ) : detailItem.featured_image ? (
-                <div 
-                  style={{ 
-                    cursor: "pointer",
-                    transition: "transform 0.2s ease",
-                    transform: hoveredScreenshot === -1 ? "scale(1.01)" : "scale(1)"
-                  }}
-                  onClick={() => setViewingScreenshot(detailItem.featured_image)}
-                  onMouseEnter={() => setHoveredScreenshot(-1)}
-                  onMouseLeave={() => setHoveredScreenshot(null)}
-                >
-                  <img src={detailItem.featured_image} style={{ width: "100%", borderRadius: 8, border: "1px solid var(--border)" }} alt="Screenshot" />
-                </div>
-              ) : (
-                <div style={{ color: "var(--text-muted)", padding: 60, textAlign: "center", fontSize: 13 }}>No screenshots available.</div>
-              )}
-            </div>
-          )}
-
-          {tab === "dependencies" && (
-            <div>
-              {loadingDeps ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {[...Array(3)].map((_, i) => <div key={i} className="skeleton" style={{ height: 64, borderRadius: 8 }} />)}
-                </div>
-              ) : !dependencies?.length ? (
-                <div style={{ color: "var(--text-muted)", padding: 60, textAlign: "center", fontSize: 13 }}>No dependencies listed.</div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {dependencies.map((dep: any) => (
-                    <div 
-                      key={dep.id} 
-                      style={{ 
-                        display: "flex", 
-                        alignItems: "center", 
-                        gap: 14, 
-                        padding: "12px 14px", 
-                        borderRadius: 10, 
-                        background: "var(--bg-raised)", 
-                        border: "1px solid var(--border)",
-                        cursor: "pointer",
-                        transition: "all 0.15s ease"
-                      }}
-                      onClick={() => {
-                        // Convert dependency to MrItem format and open detail page
-                        const depItem = {
-                          id: dep.id,
-                          name: dep.title,
-                          desc: dep.description,
-                          iconUrl: dep.icon_url,
-                          loaders: dep.loaders || [],
-                          dl: dep.downloads || 0,
-                          r: dep.followers || 0,
-                          ver: "",
-                          featured_image: dep.featured_gallery || dep.icon_url
-                        };
-                        openModDetail(depItem, "mod-detail");
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = "var(--bg-hover)";
-                        e.currentTarget.style.borderColor = "var(--border-light)";
-                        e.currentTarget.style.transform = "translateX(4px)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = "var(--bg-raised)";
-                        e.currentTarget.style.borderColor = "var(--border)";
-                        e.currentTarget.style.transform = "translateX(0)";
-                      }}
-                    >
-                      {dep.icon_url ? (
-                        <img src={dep.icon_url} style={{ width: 44, height: 44, borderRadius: 8, flexShrink: 0, objectFit: "cover" }} alt={dep.title} />
-                      ) : (
-                        <div style={{ width: 44, height: 44, borderRadius: 8, flexShrink: 0, background: "var(--bg-surface)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth={1.5}><path d="M12.5 2H8a2 2 0 00-2 2v16a2 2 0 002 2h8a2 2 0 002-2V9.5L12.5 2z"/><polyline points="12 2 12 10 20 10"/></svg>
-                        </div>
-                      )}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 3 }}>{dep.title}</div>
-                        <div style={{ fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dep.description}</div>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 5, background: "color-mix(in srgb, var(--accent) 15%, var(--bg-raised))", color: "var(--accent)", border: "1px solid color-mix(in srgb, var(--accent) 40%, var(--border))" }}>required</span>
-                        <button 
-                          className="btn btn-ghost" 
-                          style={{ fontSize: 12 }} 
-                          onClick={(e) => { 
-                            e.stopPropagation(); 
-                            (async () => { try { await open(`${MODRINTH_URL}/mod/${dep.slug ?? dep.id}`); } catch {} })();
-                          }}
-                        >
-                          <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ marginRight: 4 }}><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
-                          Modrinth
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Sidebar */}
-        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderTop: "1px solid var(--border-light)", borderLeft: "none", padding: "20px 16px", display: "flex", flexDirection: "column", gap: 20, borderRadius: "0 0 12px 0" }}>
-          
-          {/* Details section */}
-          <section>
-            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 12 }}>Details</div>
-            {isLoadingNow ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {[90, 70, 80, 60, 75].map((w, i) => (
-                  <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}>
-                    <div className="skeleton" style={{ height: 12, width: "40%" }} />
-                    <div className="skeleton" style={{ height: 12, width: `${w * 0.35}%` }} />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <>
-                {/* License row */}
-                {license && (
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-light)", fontSize: 13 }}>
-                    <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>License</span>
-                    <span style={{ color: "var(--text-primary)", fontWeight: 600, textAlign: "right", maxWidth: 130, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }} title={license}>{license}</span>
+                    ))}
                   </div>
                 )}
-
-                {/* Compatibility chip */}
-                <div style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 8 }}>Compatibility</div>
-                  {(() => {
-                    const allGV = Array.from(new Set(versionList.flatMap(v => v.game_versions ?? [])));
-                    if (allGV.length === 0) return <span style={{ fontSize: 12, color: "var(--text-muted)" }}>N/A</span>;
-                    const topVersions = allGV.slice(0, 5);
-                    return (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                        {topVersions.map(gv => (
-                          <span key={gv} style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 5, background: "#1a1e2a", border: "1px solid #2a2f42", color: "#7d92a8", fontFamily: "'JetBrains Mono',monospace" }}>{gv}</span>
-                        ))}
-                        {allGV.length > 5 && <span style={{ fontSize: 10, fontWeight: 600, padding: "3px 8px", borderRadius: 5, background: "var(--bg-raised)", border: "1px solid var(--border)", color: "var(--text-muted)" }}>+{allGV.length - 5}</span>}
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* Supported environments chip */}
-                <div style={{ padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 8 }}>Supported environments</div>
-                  {(() => {
-                    const clientSide = projectData?.client_side ?? null;
-                    const serverSide = projectData?.server_side ?? null;
-                    const envParts: { label: string; supported: boolean }[] = [];
-                    envParts.push({ label: 'Client', supported: clientSide && clientSide !== 'unsupported' });
-                    envParts.push({ label: 'Server', supported: serverSide && serverSide !== 'unsupported' });
-                    if (!envParts.some(e => e.supported)) return <span style={{ fontSize: 12, color: "var(--text-muted)" }}>N/A</span>;
-                    return (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {envParts.map(e => (
-                          <span key={e.label} style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 5, background: "#1a1e2a", border: "1px solid #2a2f42", color: "#7d92a8", fontFamily: "'JetBrains Mono',monospace" }}>{e.label}</span>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </>
+              </div>
             )}
-          </section>
+          </div>
 
-          {/* Loaders section — only for mods */}
-          {detailItem.type !== 'resourcepack' && detailItem.type !== 'shader' && detailItem.loaders && detailItem.loaders.filter(l => l.toLowerCase() !== 'optimization').length > 0 && (
+          <aside className="project-side">
             <section>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 12 }}>Loaders</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {detailItem.loaders.filter(l => l.toLowerCase() !== 'optimization').map((loader) => {
-                  const col = LOADER_COLORS[loader.toLowerCase()] ?? "#94a3b8";
-                  return (
-                    <span key={loader} style={{ fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 6, background: col + "22", border: `1px solid ${col}88`, color: col, textTransform: "uppercase", letterSpacing: "0.03em" }}>{loader}</span>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* Categories section */}
-          {categories.length > 0 && (
-            <section>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 12 }}>Categories</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {categories.map((c) => (
-                  <span key={c} style={{ fontSize: 11, fontWeight: 600, padding: "4px 10px", borderRadius: 6, background: "var(--bg-raised)", border: "1px solid var(--border)", color: "var(--text-secondary)", textTransform: "capitalize" }}>{c}</span>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Links section */}
-          <section>
-            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 12 }}>Links</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <button 
-                onClick={async () => { 
-                  try { 
-                    await open(`${MODRINTH_URL}/mod/${detailItem!.id}`); 
-                  } catch {} 
-                }}
-                style={{ 
-                  width: "100%", 
-                  height: 32, 
-                  borderRadius: 6, 
-                  border: "1px solid var(--border)", 
-                  background: "var(--bg-raised)", 
-                  color: "var(--text-secondary)", 
-                  fontSize: 12, 
-                  fontWeight: 600, 
-                  cursor: "pointer", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  gap: 8,
-                  padding: "0 10px",
-                  transition: "all 0.15s ease"
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.color = "var(--text-primary)"; }}
-                onMouseLeave={e => { e.currentTarget.style.background = "var(--bg-raised)"; e.currentTarget.style.color = "var(--text-secondary)"; }}
-              >
-                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <circle cx="12" cy="12" r="10"/>
-                </svg>
-                Modrinth
-                <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ marginLeft: "auto" }}>
-                  <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
-                </svg>
-              </button>
-
-              {/* CurseForge link - opens mod page */}
-              <button 
-                onClick={async () => { 
-                  try {
-                    // Use project slug from Modrinth API, or generate from name
-                    const slug = (projectData?.slug || detailItem!.name)
-                      .toLowerCase()
-                      .replace(/[^a-z0-9-]/g, '-')
-                      .replace(/-+/g, '-')
-                      .replace(/^-|-$/g, '');
-                    await open(`${CURSEFORGE_URL}/minecraft/mc-mods/${slug}`);
-                  } catch {} 
-                }}
-                style={{ 
-                  width: "100%", 
-                  height: 32, 
-                  borderRadius: 6, 
-                  border: "1px solid var(--border)", 
-                  background: "var(--bg-raised)", 
-                  color: "var(--text-secondary)", 
-                  fontSize: 12, 
-                  fontWeight: 600, 
-                  cursor: "pointer", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  gap: 8,
-                  padding: "0 10px",
-                  transition: "all 0.15s ease"
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.color = "var(--text-primary)"; }}
-                onMouseLeave={e => { e.currentTarget.style.background = "var(--bg-raised)"; e.currentTarget.style.color = "var(--text-secondary)"; }}
-              >
-                <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-                  <path d="M8 21h8"/>
-                  <path d="M12 17v4"/>
-                </svg>
-                CurseForge
-                <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ marginLeft: "auto" }}>
-                  <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
-                </svg>
-              </button>
-              
-              {sourceUrl && (
-                <button 
-                  onClick={async () => { 
-                    try { 
-                      await open(sourceUrl); 
-                    } catch {} 
-                  }}
-                  style={{ 
-                    width: "100%", 
-                    height: 32, 
-                    borderRadius: 6, 
-                    border: "1px solid var(--border)", 
-                    background: "var(--bg-raised)", 
-                    color: "var(--text-secondary)", 
-                    fontSize: 12, 
-                    fontWeight: 600, 
-                    cursor: "pointer", 
-                    display: "flex", 
-                    alignItems: "center", 
-                    gap: 8,
-                    padding: "0 10px",
-                    transition: "all 0.15s ease"
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.color = "var(--text-primary)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = "var(--bg-raised)"; e.currentTarget.style.color = "var(--text-secondary)"; }}
-                >
-                  <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/>
-                  </svg>
-                  Github
-                  <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} style={{ marginLeft: "auto" }}>
-                    <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
-                  </svg>
-                </button>
-              )}
-            </div>
-          </section>
-
-          {/* Authors & Organization section */}
-          {((projectMembers?.authors && projectMembers.authors.length > 0) || detailItem.author || projectMembers?.organization || detailItem.organization) && (
-            <section>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 12 }}>
-                Creators
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {/* Organization card */}
-                {(projectMembers?.organization || detailItem.organization) && (
-                  <div style={{ 
-                    display: "flex", 
-                    alignItems: "center", 
-                    gap: 12, 
-                    padding: 8,
-                    background: "var(--bg-raised)",
-                    borderRadius: 8,
-                    border: "1px solid var(--border)"
-                  }}>
-                    <div style={{ 
-                      width: 48, 
-                      height: 48, 
-                      borderRadius: 8,
-                      background: "linear-gradient(135deg, #1bd96a 0%, #0ea956 100%)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0
-                    }}>
-                      <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth={2}>
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                      </svg>
+              <div className="project-panel-title">Details</div>
+              {isLoadingNow ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {[90, 70, 80, 60, 75].map((w, i) => (
+                    <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                      <div className="skeleton" style={{ height: 11, width: "40%" }} />
+                      <div className="skeleton" style={{ height: 11, width: `${w * 0.35}%` }} />
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ 
-                        fontSize: 14, 
-                        fontWeight: 700, 
-                        color: "var(--text-primary)",
-                        marginBottom: 2,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap"
-                      }}>
-                        {projectMembers?.organization || detailItem.organization}
-                      </div>
-                      <div style={{ 
-                        fontSize: 12, 
-                        color: "var(--text-muted)",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4
-                      }}>
-                        <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                          <polyline points="9 22 9 12 15 12 15 22"/>
-                        </svg>
-                        Organization
-                      </div>
+                  ))}
+                </div>
+              ) : (
+                <dl style={{ margin: 0 }}>
+                  {license && (
+                    <div className="project-row">
+                      <dt>License</dt>
+                      <dd title={license}>{license}</dd>
                     </div>
+                  )}
+                  <div className="project-row">
+                    <dt>Project ID</dt>
+                    <dd className="mono" style={{ fontSize: 11.5 }}>{detailItem.id}</dd>
                   </div>
-                )}
-
-                {/* Authors list */}
-                {(() => {
-                  const authors = projectMembers?.authors && projectMembers.authors.length > 0 
-                    ? projectMembers.authors 
-                    : detailItem.author 
-                      ? [detailItem.author] 
-                      : [];
-                  
-                  if (authors.length === 0) return null;
-
-                  // Определяем роли для авторов
-                  const getAuthorRole = (index: number) => {
-                    if (authors.length === 1) return "Creator";
-                    if (index === 0) return "Project Lead";
-                    return "Maintainer";
-                  };
-
-                  return authors.map((author, index) => (
-                    <div key={author} style={{ 
-                      display: "flex", 
-                      alignItems: "center", 
-                      gap: 12, 
-                      padding: 8,
-                      background: "var(--bg-raised)",
-                      borderRadius: 8,
-                      border: "1px solid var(--border)"
-                    }}>
-                      <div style={{ 
-                        width: 48, 
-                        height: 48, 
-                        borderRadius: "50%",
-                        background: `url(https://mc-heads.net/avatar/${author}/48) center/cover, linear-gradient(135deg, ${
-                          index === 0 ? "#8b5cf6" : index === 1 ? "#3b82f6" : "#f59e0b"
-                        } 0%, ${
-                          index === 0 ? "#6d28d9" : index === 1 ? "#1d4ed8" : "#d97706"
-                        } 100%)`,
-                        flexShrink: 0
-                      }} />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ 
-                          fontSize: 14, 
-                          fontWeight: 700, 
-                          color: "var(--text-primary)",
-                          marginBottom: 2,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap"
-                        }}>
-                          {author}
-                        </div>
-                        <div style={{ 
-                          fontSize: 12, 
-                          color: "var(--text-muted)"
-                        }}>
-                          {getAuthorRole(index)}
-                        </div>
-                      </div>
+                  {projectData?.published && (
+                    <div className="project-row">
+                      <dt>Published</dt>
+                      <dd>{new Date(projectData.published).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd>
                     </div>
-                  ));
+                  )}
+                </dl>
+              )}
+
+              <div style={{ marginTop: 14 }}>
+                <div className="project-panel-title">Compatibility</div>
+                {(() => {
+                  const allGV = Array.from(new Set(versionList.flatMap((v) => v.game_versions ?? [])));
+                  if (allGV.length === 0) return <span className="muted" style={{ fontSize: 12 }}>N/A</span>;
+                  return (
+                    <div className="project-chips">
+                      {allGV.slice(0, 5).map((gv) => (
+                        <span key={gv} className="project-chip project-chip--mono">{gv}</span>
+                      ))}
+                      {allGV.length > 5 && <span className="project-chip">+{allGV.length - 5}</span>}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div style={{ marginTop: 14 }}>
+                <div className="project-panel-title">Environment</div>
+                {(() => {
+                  const clientSide = projectData?.client_side ?? null;
+                  const serverSide = projectData?.server_side ?? null;
+                  const parts = [
+                    { label: "Client", supported: clientSide && clientSide !== "unsupported" },
+                    { label: "Server", supported: serverSide && serverSide !== "unsupported" },
+                  ];
+                  if (!parts.some((p) => p.supported)) return <span className="muted" style={{ fontSize: 12 }}>N/A</span>;
+                  return (
+                    <div className="project-chips">
+                      {parts.map((p) => (
+                        <span key={p.label} className={`project-chip${p.supported ? "" : " project-chip--danger"}`}>{p.label}</span>
+                      ))}
+                    </div>
+                  );
                 })()}
               </div>
             </section>
-          )}
+
+            {detailItem.type !== "resourcepack" && detailItem.type !== "shader" && detailItem.loaders && detailItem.loaders.filter((l) => l.toLowerCase() !== "optimization").length > 0 && (
+              <section>
+                <div className="project-panel-title">Loaders</div>
+                <div className="project-chips">
+                  {detailItem.loaders.filter((l) => l.toLowerCase() !== "optimization").map((loader) => (
+                    <span key={loader} className={`project-chip project-chip--${loader.toLowerCase()}`}>{loader}</span>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {categories.length > 0 && (
+              <section>
+                <div className="project-panel-title">Categories</div>
+                <div className="project-chips">
+                  {categories.map((c) => (
+                    <span key={c} className="project-chip" style={{ textTransform: "capitalize" }}>{c}</span>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section>
+              <div className="project-panel-title">Links</div>
+              <div className="project-links">
+                <button
+                  className="project-link"
+                  type="button"
+                  onClick={async () => { try { await open(`${MODRINTH_URL}/mod/${detailItem!.id}`); } catch {} }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}><circle cx="12" cy="12" r="9" /></svg>
+                  Modrinth
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" /></svg>
+                </button>
+
+                <button
+                  className="project-link"
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const slug = (projectData?.slug || detailItem!.name)
+                        .toLowerCase()
+                        .replace(/[^a-z0-9-]/g, "-")
+                        .replace(/-+/g, "-")
+                        .replace(/^-|-$/g, "");
+                      await open(`${CURSEFORGE_URL}/minecraft/mc-mods/${slug}`);
+                    } catch {}
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" />
+                  </svg>
+                  CurseForge
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" /></svg>
+                </button>
+
+                {sourceUrl && (
+                  <button className="project-link" type="button" onClick={async () => { try { await open(sourceUrl); } catch {} }}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                    </svg>
+                    GitHub
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" /></svg>
+                  </button>
+                )}
+              </div>
+            </section>
+
+            {((projectMembers?.authors && projectMembers.authors.length > 0) || detailItem.author || projectMembers?.organization || detailItem.organization) && (
+              <section>
+                <div className="project-panel-title">Creators</div>
+                <div className="project-creators">
+                  {(projectMembers?.organization || detailItem.organization) && (
+                    <div className="project-creator">
+                      <div className="project-creator__avatar" style={{ display: "grid", placeItems: "center" }}>
+                        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} style={{ color: "var(--text-3)" }}>
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="project-creator__name truncate">{projectMembers?.organization || detailItem.organization}</div>
+                        <div className="project-creator__role">Organization</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {(() => {
+                    const authors = projectMembers?.authors && projectMembers.authors.length > 0
+                      ? projectMembers.authors
+                      : detailItem.author
+                        ? [detailItem.author]
+                        : [];
+                    if (authors.length === 0) return null;
+
+                    const getAuthorRole = (index: number) => {
+                      if (authors.length === 1) return "Creator";
+                      if (index === 0) return "Project lead";
+                      return "Maintainer";
+                    };
+
+                    return authors.map((author, index) => (
+                      <div key={author} className="project-creator">
+                        <div
+                          className="project-creator__avatar"
+                          style={{ backgroundImage: `url(https://mc-heads.net/avatar/${author}/48)` }}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div className="project-creator__name truncate">{author}</div>
+                          <div className="project-creator__role">{getAuthorRole(index)}</div>
+                        </div>
+                      </div>
+                    ));
+                  })()}
+                </div>
+              </section>
+            )}
+          </aside>
         </div>
       </div>
-    </div>
 
-    {/* Screenshot Viewer Modal */}
-    {viewingScreenshot && (
-      <div
-        style={{
-          position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-          background: "rgba(0,0,0,0.92)", zIndex: 10000,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          cursor: ssDragging ? "grabbing" : ssZoom > 1 ? "grab" : "default",
-          userSelect: "none", overflow: "hidden",
-        }}
-        onClick={(e) => { if (e.target === e.currentTarget) { setViewingScreenshot(null); setSsZoom(1); setSsPos({ x: 0, y: 0 }); } }}
-        onWheel={(e) => {
-          e.preventDefault();
-          setSsZoom(z => {
-            const next = Math.min(5, Math.max(1, z * (e.deltaY < 0 ? 1.1 : 0.9)));
-            if (next <= 1) { setSsPos({ x: 0, y: 0 }); return 1; }
-            return +next.toFixed(3);
-          });
-        }}
-        onMouseDown={(e) => {
-          if (ssZoom > 1) {
-            setSsDragging(true);
-            ssDragStart.current = { mx: e.clientX, my: e.clientY, px: ssPos.x, py: ssPos.y };
-          }
-        }}
-        onMouseMove={(e) => {
-          if (ssDragging && ssDragStart.current) {
-            setSsPos({
-              x: ssDragStart.current.px + (e.clientX - ssDragStart.current.mx),
-              y: ssDragStart.current.py + (e.clientY - ssDragStart.current.my),
-            });
-          }
-        }}
-        onMouseUp={() => setSsDragging(false)}
-        onMouseLeave={() => setSsDragging(false)}
-      >
-        {/* Close */}
-        <button
-          onClick={() => { setViewingScreenshot(null); setSsZoom(1); setSsPos({ x: 0, y: 0 }); }}
-          style={{ position: "absolute", top: 20, right: 20, width: 44, height: 44, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.2)", background: "rgba(0,0,0,0.4)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, zIndex: 10001, transition: "all .2s" }}
-          onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.15)"; e.currentTarget.style.transform = "scale(1.1)"; }}
-          onMouseLeave={e => { e.currentTarget.style.background = "rgba(0,0,0,0.4)"; e.currentTarget.style.transform = "scale(1)"; }}
-        >×</button>
-
-        {/* Zoom controls */}
-        <div style={{ position: "absolute", bottom: 24, left: "50%", transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 8, background: "rgba(0,0,0,0.65)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "6px 12px", zIndex: 10001, backdropFilter: "blur(8px)" }}>
-          <button onClick={() => { setSsZoom(z => { const n = Math.max(1, +(z - 0.25).toFixed(2)); if (n === 1) setSsPos({ x: 0, y: 0 }); return n; }); }} style={{ width: 30, height: 30, borderRadius: 6, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.08)", color: "#fff", cursor: "pointer", fontSize: 18, display: "flex", alignItems: "center", justifyContent: "center", transition: "background .15s" }} onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.18)"} onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}>−</button>
-          <span style={{ color: "#fff", fontSize: 12, fontFamily: "monospace", minWidth: 44, textAlign: "center" }}>{Math.round(ssZoom * 100)}%</span>
-          <button onClick={() => setSsZoom(z => Math.min(5, +(z + 0.25).toFixed(2)))} style={{ width: 30, height: 30, borderRadius: 6, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.08)", color: "#fff", cursor: "pointer", fontSize: 18, display: "flex", alignItems: "center", justifyContent: "center", transition: "background .15s" }} onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.18)"} onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}>+</button>
-          <div style={{ width: 1, height: 18, background: "rgba(255,255,255,0.15)" }} />
-          <button onClick={() => { setSsZoom(1); setSsPos({ x: 0, y: 0 }); }} style={{ padding: "0 10px", height: 30, borderRadius: 6, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.7)", cursor: "pointer", fontSize: 11, transition: "background .15s" }} onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.18)"} onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}>Reset</button>
-        </div>
-
-        {/* Image wrapper — stops click from reaching background */}
+      {viewingScreenshot && (
         <div
-          style={{
-            transform: `translate(${ssPos.x}px, ${ssPos.y}px) scale(${ssZoom})`,
-            transformOrigin: "center center",
-            transition: ssDragging ? "none" : "transform 0.12s ease",
+          className="ss-viewer"
+          style={{ cursor: ssDragging ? "grabbing" : ssZoom > 1 ? "grab" : "default" }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setViewingScreenshot(null);
+              setSsZoom(1);
+              setSsPos({ x: 0, y: 0 });
+            }
           }}
-          onClick={(e) => e.stopPropagation()}
+          onWheel={(e) => {
+            e.preventDefault();
+            setSsZoom((z) => {
+              const next = Math.min(5, Math.max(1, z * (e.deltaY < 0 ? 1.1 : 0.9)));
+              if (next <= 1) { setSsPos({ x: 0, y: 0 }); return 1; }
+              return +next.toFixed(3);
+            });
+          }}
+          onMouseDown={(e) => {
+            if (ssZoom > 1) {
+              setSsDragging(true);
+              ssDragStart.current = { mx: e.clientX, my: e.clientY, px: ssPos.x, py: ssPos.y };
+            }
+          }}
+          onMouseMove={(e) => {
+            if (ssDragging && ssDragStart.current) {
+              setSsPos({
+                x: ssDragStart.current.px + (e.clientX - ssDragStart.current.mx),
+                y: ssDragStart.current.py + (e.clientY - ssDragStart.current.my),
+              });
+            }
+          }}
+          onMouseUp={() => setSsDragging(false)}
+          onMouseLeave={() => setSsDragging(false)}
         >
-          <img
-            src={viewingScreenshot}
-            alt="Screenshot"
-            draggable={false}
+          <button
+            className="ss-viewer__close"
+            onClick={() => { setViewingScreenshot(null); setSsZoom(1); setSsPos({ x: 0, y: 0 }); }}
+            type="button"
+            aria-label="Close"
+          >
+            ×
+          </button>
+
+          <div className="ss-viewer__controls">
+            <button
+              className="ss-viewer__btn"
+              type="button"
+              onClick={() => setSsZoom((z) => { const n = Math.max(1, +(z - 0.25).toFixed(2)); if (n === 1) setSsPos({ x: 0, y: 0 }); return n; })}
+            >
+              −
+            </button>
+            <span className="ss-viewer__zoom">{Math.round(ssZoom * 100)}%</span>
+            <button className="ss-viewer__btn" type="button" onClick={() => setSsZoom((z) => Math.min(5, +(z + 0.25).toFixed(2)))}>
+              +
+            </button>
+            <div className="ss-viewer__sep" />
+            <button className="ss-viewer__reset" type="button" onClick={() => { setSsZoom(1); setSsPos({ x: 0, y: 0 }); }}>
+              Reset
+            </button>
+          </div>
+
+          <div
+            className="ss-viewer__image"
             style={{
-              maxWidth: ssZoom === 1 ? "calc(100vw - 80px)" : "none",
-              maxHeight: ssZoom === 1 ? "calc(100vh - 120px)" : "none",
-              objectFit: "contain",
-              borderRadius: ssZoom <= 1 ? 12 : 0,
-              boxShadow: "0 20px 60px rgba(0,0,0,0.6)",
-              display: "block",
+              transform: `translate(${ssPos.x}px, ${ssPos.y}px) scale(${ssZoom})`,
+              transition: ssDragging ? "none" : "transform 0.12s ease",
             }}
-          />
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={viewingScreenshot}
+              alt="Screenshot"
+              draggable={false}
+              style={{
+                maxWidth: ssZoom === 1 ? "calc(100vw - 80px)" : "none",
+                maxHeight: ssZoom === 1 ? "calc(100vh - 120px)" : "none",
+                borderRadius: ssZoom <= 1 ? 8 : 0,
+              }}
+            />
+          </div>
         </div>
-      </div>
-    )}
+      )}
     </>
   );
 }

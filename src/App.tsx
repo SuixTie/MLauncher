@@ -5,7 +5,6 @@ import { useModSync } from "./hooks/useModSync";
 import Titlebar from "./components/Titlebar";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
-import Bottombar from "./components/Bottombar";
 import InstanceActionBar from "./components/InstanceActionBar";
 import Spotlight from "./components/Spotlight";
 import FilterPanel from "./components/FilterPanel";
@@ -23,7 +22,7 @@ import { UpdatesPage, HistoryPage, DiscoverPage, FeaturedPage, SettingsPage, Pro
 
 function App() {
   const { currentPage, filterOpen, setFilterOpen, filterState, setFilterState, perPage, instances, selectedInstId } = useStore();
-  
+
   // Глобальная синхронизация модов (работает независимо от открытой страницы)
   useModSync();
 
@@ -85,6 +84,8 @@ function App() {
     return () => clearTimeout(timer);
   }, []);
 
+  const browsePage = (id: string) => (currentPage === id ? "flex" : "none");
+
   return (
     <>
       <Titlebar />
@@ -92,25 +93,24 @@ function App() {
         <Sidebar />
         <div className="main">
           <Topbar />
-          <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            {currentPage === "home" && <div style={{ flex: 1, overflowY: "auto", flexDirection: "column", paddingBottom: 100, display: "flex" }}><HomePage /></div>}
-            {currentPage === "instances" && <div style={{ flex: 1, minHeight: 0, flexDirection: "column", overflow: "hidden", paddingBottom: 100, display: "flex" }}><InstancesPage /></div>}
-            <div style={{ display: currentPage === "mods" ? "flex" : "none", flex: 1, overflowY: "auto", flexDirection: "column", paddingBottom: 100 }}><ModsPage /></div>
-            <div style={{ display: currentPage === "resourcepacks" ? "flex" : "none", flex: 1, overflowY: "auto", flexDirection: "column", paddingBottom: 100 }}><ResourcePacksPage /></div>
-            <div style={{ display: currentPage === "shaders" ? "flex" : "none", flex: 1, overflowY: "auto", flexDirection: "column", paddingBottom: 100 }}><ShadersPage /></div>
-            <div style={{ display: currentPage === "modpacks" ? "flex" : "none", flex: 1, overflowY: "auto", flexDirection: "column", paddingBottom: 100 }}><ModpacksPage /></div>
-            {currentPage === "updates" && <UpdatesPage />}
-            {currentPage === "history" && <HistoryPage />}
-            {currentPage === "discover" && <DiscoverPage />}
-            {currentPage === "featured" && <FeaturedPage />}
-            {currentPage === "settings" && <SettingsPage />}
-            {currentPage === "profile" && <ProfilePage />}
-            {currentPage === "instance-edit" && <InstanceEditPage />}
-            {currentPage === "mod-detail" && <div style={{ flex: 1, overflowY: "auto", flexDirection: "column", paddingBottom: 100, display: "flex" }}><ModDetailPage /></div>}
+          <div className="page-content">
+            {currentPage === "home" && <div className="page-scroll"><HomePage /></div>}
+            {currentPage === "instances" && <InstancesPage />}
+            <div className="page-scroll" style={{ display: browsePage("mods") }}><ModsPage /></div>
+            <div className="page-scroll" style={{ display: browsePage("resourcepacks") }}><ResourcePacksPage /></div>
+            <div className="page-scroll" style={{ display: browsePage("shaders") }}><ShadersPage /></div>
+            <div className="page-scroll" style={{ display: browsePage("modpacks") }}><ModpacksPage /></div>
+            {currentPage === "updates" && <div className="page-scroll"><UpdatesPage /></div>}
+            {currentPage === "history" && <div className="page-scroll"><HistoryPage /></div>}
+            {currentPage === "discover" && <div className="page-scroll"><DiscoverPage /></div>}
+            {currentPage === "featured" && <div className="page-scroll"><FeaturedPage /></div>}
+            {currentPage === "settings" && <div className="page-scroll"><SettingsPage /></div>}
+            {currentPage === "profile" && <div className="page-scroll"><ProfilePage /></div>}
+            {currentPage === "instance-edit" && <div className="page-scroll"><InstanceEditPage /></div>}
+            {currentPage === "mod-detail" && <div className="page-scroll"><ModDetailPage /></div>}
           </div>
-          
+
           <InstanceActionBar />
-          <Bottombar />
         </div>
       </div>
 

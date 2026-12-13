@@ -104,7 +104,12 @@ export default function InstancesPage() {
 
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [sortMode, setSortMode] = useState<SortMode>("recent");
-  const [favorites, setFavorites] = useState<number[]>([]);
+  const [favorites, setFavorites] = useState<number[]>(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]");
+      return Array.isArray(value) ? value.filter((id): id is number => typeof id === "number") : [];
+    } catch { return []; }
+  });
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -117,19 +122,6 @@ export default function InstancesPage() {
   const detailRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(FAVORITES_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        setFavorites(parsed.filter((value): value is number => typeof value === "number"));
-      }
-    } catch {
-      setFavorites([]);
-    }
-  }, []);
 
   useEffect(() => {
     try {

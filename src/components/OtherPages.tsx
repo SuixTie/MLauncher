@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useStore, mrSearch, clearApiCache } from "../store";
+import { useStore, mrSearch, clearApiCache, MrItem } from "../store";
 import { getSystemMemoryMb, maxAllocatableRamMb } from "../utils/systemMemory";
 
 // ── Updates page ─────────────────────────────────────────────────
@@ -48,44 +48,54 @@ export function UpdatesPage() {
   const pending = updateResults.filter((r) => !r.skipped);
 
   return (
-    <div className="page active" id="pg-updates">
-      <div className="section-header" style={{ marginBottom: 20 }}>
-        <h3 className="section-title">Updates {pending.length > 0 && <span className="count-badge" style={{ background: "color-mix(in srgb,#febc2e 20%,transparent)", color: "#febc2e", border: "1px solid color-mix(in srgb,#febc2e 40%,transparent)" }}>{pending.length}</span>}</h3>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+    <div className="page" id="pg-updates">
+      <div className="page-bar">
+        <h2 className="page-bar__title">
+          Updates
+          {pending.length > 0 && <span className="page-bar__count page-bar__count--warn">{pending.length}</span>}
+        </h2>
+        <div className="page-bar__actions">
           {pending.length > 0 && (
-            <button className="btn btn-primary" onClick={() => pending.forEach((r) => updateMod(r.modId, r.instId))}>
-              Update All
+            <button className="btn btn-primary" type="button" onClick={() => pending.forEach((r) => updateMod(r.modId, r.instId))}>
+              Update all
             </button>
           )}
-          <button className="btn btn-ghost" onClick={checkUpdates} disabled={checking}>
-            {checking ? "Checking…" : "Check Updates"}
+          <button className="btn btn-ghost" type="button" onClick={checkUpdates} disabled={checking}>
+            {checking ? "Checking…" : "Check for updates"}
           </button>
         </div>
       </div>
 
       {!updateResults.length ? (
-        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 12, padding: 40, textAlign: "center" }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>✅</div>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>All mods up to date</div>
-          <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20 }}>Click "Check Updates" to scan your instances</div>
-          <button className="btn btn-primary" onClick={checkUpdates} disabled={checking}>{checking ? "Checking…" : "Check Updates"}</button>
+        <div className="empty-block">
+          <div className="empty-block__title">All mods are up to date</div>
+          <div className="empty-block__sub">Check again after adding new mods or switching versions.</div>
+          <button className="btn btn-ghost btn-sm" type="button" style={{ marginTop: 12 }} onClick={checkUpdates} disabled={checking}>
+            {checking ? "Checking…" : "Check for updates"}
+          </button>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="list-page">
           {updateResults.map((r) => (
-            <div key={r.modId + r.instId} className="inst-mod-row" style={{ opacity: r.skipped ? 0.4 : 1 }}>
-              <div className="inst-mod-row-icon">
-                {r.modIcon ? <img src={r.modIcon} width={32} height={32} style={{ borderRadius: 6, objectFit: "cover" }} onError={(e) => (e.currentTarget.style.display = "none")} /> : "🔧"}
+            <div key={r.modId + r.instId} className={`list-row${r.skipped ? " is-muted" : ""}`}>
+              <div className="list-row__icon">
+                {r.modIcon
+                  ? <img src={r.modIcon} alt="" onError={(e) => (e.currentTarget.style.display = "none")} />
+                  : <span style={{ color: r.instColor }}>{r.modName.charAt(0).toUpperCase()}</span>}
               </div>
-              <div className="inst-mod-row-info">
-                <div className="inst-mod-row-name">{r.modName}</div>
-                <div className="inst-mod-row-meta">{r.instName} · {r.verCurrent} → <span style={{ color: "var(--accent)" }}>{r.verNew}</span></div>
+              <div className="list-row__info">
+                <div className="list-row__name">{r.modName}</div>
+                <div className="list-row__meta">
+                  {r.instName} · {r.verCurrent} → <span style={{ color: "var(--accent)" }}>{r.verNew}</span>
+                </div>
               </div>
-              {!r.skipped && <>
-                <button className="btn btn-primary" style={{ fontSize: 11, padding: "5px 12px" }} onClick={() => updateMod(r.modId, r.instId)}>Update</button>
-                <button className="btn btn-ghost" style={{ fontSize: 11, padding: "5px 10px" }} onClick={() => skipUpdate(r.modId, r.instId)}>Skip</button>
-              </>}
-              {r.skipped && <span style={{ fontSize: 11, color: "var(--text-muted)", padding: "0 8px" }}>Skipped</span>}
+              {!r.skipped && (
+                <>
+                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => skipUpdate(r.modId, r.instId)}>Skip</button>
+                  <button className="btn btn-primary btn-sm" type="button" onClick={() => updateMod(r.modId, r.instId)}>Update</button>
+                </>
+              )}
+              {r.skipped && <span className="list-row__badge">Skipped</span>}
             </div>
           ))}
         </div>
@@ -108,35 +118,47 @@ export function HistoryPage() {
     }
   }
 
-  const ACTION_ICONS: Record<string, string> = { install: "⬇️", remove: "🗑️", update: "🔄", create: "✨" };
-  const ACTION_COLORS: Record<string, string> = { install: "var(--accent)", remove: "var(--red)", update: "#febc2e", create: "var(--accent-blue)" };
-
   return (
-    <div className="page active" id="pg-history">
-      <div className="section-header" style={{ marginBottom: 20 }}>
-        <h3 className="section-title">Install History <span className="count-badge">{history.length}</span></h3>
-        {history.length > 0 && <button className="btn btn-ghost" style={{ marginLeft: "auto" }} onClick={() => { clearHistory(); toast("History cleared", "info"); }}>Clear All</button>}
+    <div className="page" id="pg-history">
+      <div className="page-bar">
+        <h2 className="page-bar__title">
+          Install history
+          <span className="page-bar__count">{history.length}</span>
+        </h2>
+        {history.length > 0 && (
+          <div className="page-bar__actions">
+            <button className="btn btn-ghost" type="button" onClick={() => { clearHistory(); toast("History cleared", "info"); }}>
+              Clear
+            </button>
+          </div>
+        )}
       </div>
 
       {history.length === 0 ? (
-        <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 12, padding: 40, textAlign: "center" }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>📋</div>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>No history yet</div>
-          <div style={{ color: "var(--text-muted)", fontSize: 13 }}>Your install history will appear here</div>
+        <div className="empty-block">
+          <div className="empty-block__title">No history yet</div>
+          <div className="empty-block__sub">Installs and removals you make will show up here.</div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="list-page">
           {history.map((entry) => (
-            <div key={entry.id} className="inst-mod-row">
-              <div className="activity-icon" style={{ background: ACTION_COLORS[entry.action] + "22" }}>
-                {ACTION_ICONS[entry.action]}
+            <div key={entry.id} className="list-row">
+              <div className="list-row__icon">
+                {entry.modIcon
+                  ? <img src={entry.modIcon} alt="" onError={(e) => (e.currentTarget.style.display = "none")} />
+                  : <span>{entry.modName.charAt(0).toUpperCase()}</span>}
               </div>
-              <div className="inst-mod-row-info">
-                <div className="inst-mod-row-name">{entry.modName} <span style={{ fontWeight: 400, color: "var(--text-muted)", fontSize: 11 }}>— {entry.instName}</span></div>
-                <div className="inst-mod-row-meta">{entry.action} · v{entry.ver} · {new Date(entry.date).toLocaleString()}</div>
+              <div className="list-row__info">
+                <div className="list-row__name">
+                  {entry.modName}
+                  <span className="list-row__muted"> — {entry.instName}</span>
+                </div>
+                <div className="list-row__meta">
+                  {entry.action} · v{entry.ver} · {new Date(entry.date).toLocaleString()}
+                </div>
               </div>
               {entry.action === "install" && (
-                <button className="btn btn-ghost" style={{ fontSize: 11, padding: "4px 10px" }} onClick={() => undo(entry)}>Undo</button>
+                <button className="btn btn-ghost btn-sm" type="button" onClick={() => undo(entry)}>Undo</button>
               )}
             </div>
           ))}
@@ -148,46 +170,40 @@ export function HistoryPage() {
 
 // ── Featured page ─────────────────────────────────────────────────
 export function FeaturedPage() {
-  const { setPage } = useStore();
-  const FEATURED = [
-    { icon: "🔥", name: "OptiFine Alternative", desc: "Sodium + Iris for better performance", type: "Modpack", downloads: "2.4M", author: "CaffeineMC" },
-    { icon: "⚡", name: "Performance Plus", desc: "Ultimate optimization pack", type: "Modpack", downloads: "1.8M", author: "Community" },
-    { icon: "🌟", name: "BSL Shaders", desc: "Beautiful lighting and shadows", type: "Shader", downloads: "5.2M", author: "capttatsu" },
-    { icon: "🎨", name: "Faithful 32x", desc: "Classic textures in higher resolution", type: "Resource Pack", downloads: "3.1M", author: "Faithful Team" },
-  ];
+  const { openModDetail } = useStore();
+  const [items, setItems] = useState<MrItem[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus("loading");
+    const controller = new AbortController();
+    mrSearch("mod", "", [], 12, 0, "downloads", controller.signal)
+      .then(({ hits }) => { if (!cancelled) { setItems(hits); setStatus("ready"); } })
+      .catch(() => { if (!cancelled) setStatus("error"); });
+    return () => { cancelled = true; controller.abort(); };
+  }, [attempt]);
+
   return (
-    <div className="page active" id="pg-featured">
-      <div className="discover-hero">
-        <h2 style={{ position: "relative", zIndex: 1 }}>Featured <span style={{ color: "var(--accent)" }}>Content</span></h2>
-        <p style={{ position: "relative", zIndex: 1, color: "var(--text-secondary)", marginTop: 8 }}>Hand-picked mods, shaders and packs recommended by the community</p>
+    <div className="page" id="pg-featured">
+      <div className="page-hero">
+        <h1>Popular projects</h1>
+        <p>Explore popular mods from Modrinth.</p>
       </div>
-      <div className="section-header" style={{ marginBottom: 14 }}>
-        <h3 className="section-title">Trending This Week</h3>
-      </div>
-      <div className="mods-grid">
-        {FEATURED.map((item) => (
-          <div key={item.name} className="mod-card">
-            <div className="mod-icon" style={{ fontSize: 32 }}>{item.icon}</div>
-            <div className="mod-info">
-              <div className="mod-name">{item.name}</div>
-              <div className="mod-desc">{item.desc}</div>
-              <div className="mod-stats">
-                <div className="mod-stat">
-                  <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1={12} y1={15} x2={12} y2={3} /></svg>
-                  {item.downloads}
-                </div>
-                {item.author && (
-                  <div className="mod-stat">
-                    by {item.author}
-                  </div>
-                )}
-                <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{item.type}</span>
-              </div>
-            </div>
-            <div className="mod-action">
-              <button className="btn-install">View</button>
-            </div>
-          </div>
+      {status === "loading" && <div className="empty-block" role="status">Loading projects…</div>}
+      {status === "error" && <div className="empty-block"><div className="empty-block__title">Couldn’t load projects</div><div className="empty-block__sub">Check your connection and try again.</div><button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => setAttempt((n) => n + 1)}>Try again</button></div>}
+      {status === "ready" && items.length === 0 && <div className="empty-block">No projects found.</div>}
+      <div className="tile-grid">
+        {items.map((item) => (
+          <button key={item.id} type="button" className="tile" onClick={() => openModDetail(item, "featured")}>
+            <span className="tile__icon">{item.iconUrl ? <img src={item.iconUrl} alt="" /> : item.name.slice(0, 1)}</span>
+            <span className="tile__body">
+              <span className="tile__name">{item.name}</span>
+              <span className="tile__desc">{item.desc}</span>
+              <span className="tile__meta"><span>{item.dl} downloads</span>{item.author && <span>by {item.author}</span>}</span>
+            </span>
+          </button>
         ))}
       </div>
     </div>
@@ -196,34 +212,31 @@ export function FeaturedPage() {
 
 // ── Discover page ─────────────────────────────────────────────────
 export function DiscoverPage() {
-  const { setPage } = useStore();
-  const CATS = [
-    { icon: "⚙️", name: "Technology", count: "4.2k", page: "mods" },
-    { icon: "🔮", name: "Magic", count: "1.8k", page: "mods" },
-    { icon: "⚔️", name: "Adventure", count: "2.1k", page: "mods" },
-    { icon: "🏗️", name: "Building", count: "1.4k", page: "mods" },
-    { icon: "🌾", name: "Farming", count: "890", page: "mods" },
-    { icon: "🌍", name: "World Gen", count: "1.2k", page: "mods" },
-    { icon: "🎨", name: "Resource Packs", count: "8.5k", page: "resourcepacks" },
-    { icon: "🌅", name: "Shaders", count: "420", page: "shaders" },
-    { icon: "📦", name: "Modpacks", count: "2.1k", page: "modpacks" },
+  const { setPage, filterState, setFilterState } = useStore();
+  const categories = [
+    { icon: "⚙️", name: "Technology", page: "mods", category: "technology" },
+    { icon: "🔮", name: "Magic", page: "mods", category: "magic" },
+    { icon: "⚔️", name: "Adventure", page: "mods", category: "adventure" },
+    { icon: "🏗️", name: "Decoration", page: "mods", category: "decoration" },
+    { icon: "🌾", name: "Food", page: "mods", category: "food" },
+    { icon: "🌍", name: "World generation", page: "mods", category: "worldgen" },
+    { icon: "🎨", name: "Resource packs", page: "resourcepacks" },
+    { icon: "🌅", name: "Shaders", page: "shaders" },
+    { icon: "📦", name: "Modpacks", page: "modpacks" },
   ];
   return (
-    <div className="page active" id="pg-discover">
-      <div className="discover-hero">
-        <h2 style={{ position: "relative", zIndex: 1 }}>Discover <span style={{ color: "var(--accent)" }}>Minecraft</span> Content</h2>
-        <p style={{ position: "relative", zIndex: 1, color: "var(--text-secondary)", marginTop: 8 }}>Explore thousands of mods, shaders and resource packs powered by Modrinth</p>
-      </div>
-      <div className="section-header" style={{ marginBottom: 14 }}>
-        <h3 className="section-title">Browse by Category</h3>
-      </div>
-      <div className="cats-grid">
-        {CATS.map((c) => (
-          <div key={c.name} className="cat-card" onClick={() => setPage(c.page as any)}>
-            <div className="cat-icon">{c.icon}</div>
-            <div className="cat-name">{c.name}</div>
-            <div className="cat-count">{c.count} items</div>
-          </div>
+    <div className="page" id="pg-discover">
+      <div className="page-hero"><h1>Discover</h1><p>Explore mods, shaders and resource packs from Modrinth.</p></div>
+      <div className="cat-grid">
+        {categories.map((category) => (
+          <button key={category.name} type="button" className="cat-card" onClick={() => {
+            setFilterState({ ...filterState, cats: category.category ? [category.category] : [] });
+            setPage(category.page as any);
+          }}>
+            <span className="cat-card__icon" aria-hidden="true">{category.icon}</span>
+            <span className="cat-card__name">{category.name}</span>
+            <span className="cat-card__arrow" aria-hidden="true">→</span>
+          </button>
         ))}
       </div>
     </div>
@@ -231,12 +244,15 @@ export function DiscoverPage() {
 }
 
 // ── Settings page ────────────────────────────────────────────────
-const ACCENT_SWATCHES = ["#1bd96a","#4f8ef7","#f16c37","#8b5cf6","#00c4b4","#febc2e","#f25252","#28c840"];
-export function SettingsPage() {
-  const { ram, setRam, accentColor, setAccentColor, compactMode, setCompactMode, perPage, setPerPage, gameDir, setGameDir, titlebarLayout, setTitlebarLayout, titlebarControlsStyle, setTitlebarControlsStyle, defaultLoader, setDefaultLoader, apiSources, setApiSource, toast } = useStore();
+const ACCENT_SWATCHES = ["#4f9a52", "#5b8fd6", "#c47a4a", "#8b7bd8", "#4f9a9a", "#c2a04a", "#c2605a", "#5f9e6f"];
 
-  // Memory slider max follows the physically installed RAM.
-  // Only clamp the saved value when the query actually succeeded.
+export function SettingsPage() {
+  const {
+    ram, setRam, accentColor, setAccentColor, compactMode, setCompactMode, perPage, setPerPage,
+    gameDir, setGameDir, titlebarLayout, setTitlebarLayout, titlebarControlsStyle, setTitlebarControlsStyle,
+    defaultLoader, setDefaultLoader, toast,
+  } = useStore();
+
   const [maxRamMb, setMaxRamMb] = useState(16384);
   useEffect(() => {
     let cancelled = false;
@@ -249,233 +265,264 @@ export function SettingsPage() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  
+
   async function selectGameDir() {
     try {
-      const { open } = await import('@tauri-apps/plugin-dialog');
-      const selected = await open({
-        directory: true,
-        multiple: false,
-        title: 'Select Minecraft Directory',
-      });
-      
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const selected = await open({ directory: true, multiple: false, title: "Select Minecraft directory" });
       if (selected) {
         setGameDir(selected as string);
-        toast('Game directory updated!', 'success');
+        toast("Game directory updated", "success");
       }
     } catch (err) {
-      console.error('Failed to select directory:', err);
-      toast('Failed to select directory', 'warn');
+      console.error("Failed to select directory:", err);
+      toast("Failed to select directory", "warn");
     }
   }
-  
+
   return (
-    <div className="page active" id="pg-settings" style={{ paddingBottom: 250 }}>
-      <div className="settings-grid" style={{ marginBottom: 80 }}>
-        {/* Game Location */}
-        <div className="s-card">
-          <div className="s-card-header">
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+    <div className="page settings-page" id="pg-settings">
+      <div className="settings-grid">
+        <section className="panel">
+          <div className="panel__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z" />
             </svg>
-            Game Location
+            Game location
           </div>
-          <div className="s-row">
-            <div className="s-label">
-              <div className="s-label-t">Minecraft Directory</div>
-              <div className="s-label-s" style={{ 
-                fontFamily: "'JetBrains Mono',monospace", 
-                fontSize: 10,
-                wordBreak: "break-all",
-                maxWidth: 400
-              }}>
-                {gameDir || 'Default (application data directory)'}
+          <div className="panel__body">
+            <div className="setting-row">
+              <div className="setting-row__label">
+                Minecraft directory
+                <div className="setting-row__sub mono" style={{ wordBreak: "break-all" }}>
+                  {gameDir || "Default (application data directory)"}
+                </div>
+              </div>
+              <div className="setting-row__control" style={{ display: "flex", gap: 6 }}>
+                <button className="btn btn-ghost btn-sm" type="button" onClick={selectGameDir}>Browse</button>
+                {gameDir && (
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    type="button"
+                    onClick={() => { setGameDir(null); toast("Reset to default location", "info"); }}
+                  >
+                    Reset
+                  </button>
+                )}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button className="btn btn-ghost" onClick={selectGameDir}>
-                Browse
-              </button>
-              {gameDir && (
-                <button 
-                  className="btn btn-ghost" 
-                  onClick={() => {
-                    setGameDir(null);
-                    toast('Reset to default location', 'info');
-                  }}
-                  style={{ color: 'var(--red)' }}
-                >
-                  Reset
-                </button>
-              )}
-            </div>
           </div>
-        </div>
+        </section>
 
-        {/* Instance Defaults */}
-        <div className="s-card">
-          <div className="s-card-header">
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-              <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-              <line x1="12" y1="22.08" x2="12" y2="12"/>
+        <section className="panel">
+          <div className="panel__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
             </svg>
-            Instance Defaults
+            Instance defaults
           </div>
-          <div className="s-row">
-            <div className="s-label">
-              <div className="s-label-t">Default Mod Loader</div>
-              <div className="s-label-s">Loader used when creating new instances</div>
-            </div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {["Fabric", "Forge", "NeoForge", "Quilt", "Vanilla"].map((loader) => (
-                <button 
-                  key={loader}
-                  className={`btn ${defaultLoader === loader ? "btn-primary" : "btn-ghost"}`}
-                  style={{ fontSize: 11.5, padding: "5px 12px" }}
-                  onClick={() => { setDefaultLoader(loader); toast(`Default loader set to ${loader}`, "success"); }}
-                >
-                  {loader}
-                </button>
-              ))}
+          <div className="panel__body">
+            <div className="setting-row">
+              <div className="setting-row__label">
+                Default mod loader
+                <div className="setting-row__sub">Used when creating new instances</div>
+              </div>
+              <div className="segmented">
+                {["Fabric", "Forge", "NeoForge", "Quilt", "Vanilla"].map((loader) => (
+                  <button
+                    key={loader}
+                    type="button"
+                    className={`seg-btn${defaultLoader === loader ? " active" : ""}`}
+                    onClick={() => { setDefaultLoader(loader); toast(`Default loader set to ${loader}`, "success"); }}
+                  >
+                    {loader}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Content Sources — always Modrinth only */}
-        <div className="s-card">
-          <div className="s-card-header">
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-              <circle cx="12" cy="12" r="3"/>
+        <section className="panel">
+          <div className="panel__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx={12} cy={12} r={9} /><path d="M3.5 9h17M3.5 15h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
             </svg>
-            Content Sources
+            Content source
           </div>
-          <div className="s-row">
-            <div className="s-label">
-              <div className="s-label-t">API Source</div>
-              <div className="s-label-s">Content provided by Modrinth (CurseForge support removed)</div>
+          <div className="panel__body">
+            <div className="setting-row">
+              <div className="setting-row__label">
+                API source
+                <div className="setting-row__sub">Content is provided by Modrinth</div>
+              </div>
+              <span className="project-chip">Modrinth API</span>
             </div>
-            <span className="mod-tag mr" style={{ fontSize: 12, padding: "4px 10px" }}>Modrinth API</span>
           </div>
-        </div>
+        </section>
 
-        {/* Appearance */}
-        <div className="s-card">
-          <div className="s-card-header">
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx={12} cy={12} r={10} /><circle cx={12} cy={12} r={3} /></svg>
+        <section className="panel">
+          <div className="panel__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx={12} cy={12} r={9} /><circle cx={12} cy={12} r={3} />
+            </svg>
             Appearance
           </div>
-          <div className="s-row">
-            <div className="s-label"><div className="s-label-t">Accent Colour</div><div className="s-label-s">Used for highlights and buttons</div></div>
-            <div className="accent-swatches">
-              {ACCENT_SWATCHES.map((c) => (
-                <div key={c} className={`swatch${accentColor === c ? " on" : ""}`} style={{ background: c }}
-                  onClick={() => { setAccentColor(c); toast("Accent colour updated", "success"); }} />
-              ))}
+          <div className="panel__body">
+            <div className="setting-row">
+              <div className="setting-row__label">
+                Accent colour
+                <div className="setting-row__sub">Used for Play buttons and highlights</div>
+              </div>
+              <div className="swatches">
+                {ACCENT_SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Accent ${c}`}
+                    className={`swatch${accentColor === c ? " active" : ""}`}
+                    style={{ background: c }}
+                    onClick={() => { setAccentColor(c); toast("Accent colour updated", "success"); }}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="s-row">
-            <div className="s-label"><div className="s-label-t">Compact Sidebar</div><div className="s-label-s">Hide sidebar labels</div></div>
-            <label className="toggle">
-              <input type="checkbox" checked={compactMode} onChange={(e) => setCompactMode(e.target.checked)} />
-              <span className="toggle-slider" />
-            </label>
-          </div>
-          <div className="s-row">
-            <div className="s-label"><div className="s-label-t">Window Controls Position</div><div className="s-label-s">Position of minimize/maximize/close buttons</div></div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button 
-                className={`btn ${titlebarLayout === "left" ? "btn-primary" : "btn-ghost"}`}
-                style={{ fontSize: 11.5, padding: "5px 12px" }}
-                onClick={() => { setTitlebarLayout("left"); toast("Window controls moved to left", "success"); }}
-              >
-                Left
-              </button>
-              <button 
-                className={`btn ${titlebarLayout === "right" ? "btn-primary" : "btn-ghost"}`}
-                style={{ fontSize: 11.5, padding: "5px 12px" }}
-                onClick={() => { setTitlebarLayout("right"); toast("Window controls moved to right", "success"); }}
-              >
-                Right
-              </button>
-            </div>
-          </div>
-          <div className="s-row">
-            <div className="s-label">
-              <div className="s-label-t">Titlebar Controls Style</div>
-              <div className="s-label-s">Switch between macOS-style dots and standard icon buttons</div>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button 
-                className={`btn ${titlebarControlsStyle === "dots" ? "btn-primary" : "btn-ghost"}`}
-                style={{ fontSize: 11.5, padding: "5px 12px" }}
-                onClick={() => { setTitlebarControlsStyle("dots"); toast("Titlebar dots enabled", "success"); }}
-              >
-                Dots
-              </button>
-              <button 
-                className={`btn ${titlebarControlsStyle === "buttons" ? "btn-primary" : "btn-ghost"}`}
-                style={{ fontSize: 11.5, padding: "5px 12px" }}
-                onClick={() => { setTitlebarControlsStyle("buttons"); toast("Titlebar buttons enabled", "success"); }}
-              >
-                Buttons
-              </button>
-            </div>
-          </div>
-        </div>
 
-        {/* Performance */}
-        <div className="s-card">
-          <div className="s-card-header">
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg>
+            <div className="setting-row">
+              <div className="setting-row__label">
+                Compact sidebar
+                <div className="setting-row__sub">Hide the labels, keep the icons</div>
+              </div>
+              <label className="toggle">
+                <input type="checkbox" checked={compactMode} onChange={(e) => setCompactMode(e.target.checked)} />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-row__label">
+                Window controls
+                <div className="setting-row__sub">Which side the titlebar buttons sit on</div>
+              </div>
+              <div className="segmented">
+                {(["left", "right"] as const).map((side) => (
+                  <button
+                    key={side}
+                    type="button"
+                    className={`seg-btn${titlebarLayout === side ? " active" : ""}`}
+                    onClick={() => { setTitlebarLayout(side); toast(`Window controls moved to the ${side}`, "success"); }}
+                  >
+                    {side === "left" ? "Left" : "Right"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="setting-row">
+              <div className="setting-row__label">
+                Controls style
+                <div className="setting-row__sub">Dots or standard icon buttons</div>
+              </div>
+              <div className="segmented">
+                {(["dots", "buttons"] as const).map((style) => (
+                  <button
+                    key={style}
+                    type="button"
+                    className={`seg-btn${titlebarControlsStyle === style ? " active" : ""}`}
+                    onClick={() => { setTitlebarControlsStyle(style); toast(`${style === "dots" ? "Dots" : "Buttons"} enabled`, "success"); }}
+                  >
+                    {style === "dots" ? "Dots" : "Buttons"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />
+            </svg>
             Performance
           </div>
-          <div className="s-row">
-            <div className="s-label"><div className="s-label-t">Default RAM</div><div className="s-label-s">{ram} MB ({(ram / 1024).toFixed(1)} GB)</div></div>
-            <div className="range-wrap">
-              <input type="range" className="range-input" min={512} max={maxRamMb} step={512} value={ram} onChange={(e) => setRam(+e.target.value)} />
-              <span className="range-val">{(ram / 1024).toFixed(1)}GB</span>
+          <div className="panel__body">
+            <div className="setting-row">
+              <div className="setting-row__label">
+                Default RAM
+                <div className="setting-row__sub">{(ram / 1024).toFixed(1)} GB of {Math.round(maxRamMb / 1024)} GB</div>
+              </div>
+              <div className="range-wrap">
+                <input
+                  type="range"
+                  className="range-input"
+                  min={512}
+                  max={maxRamMb}
+                  step={512}
+                  value={ram}
+                  onChange={(e) => setRam(+e.target.value)}
+                />
+                <span className="range-val">{(ram / 1024).toFixed(1)} GB</span>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div className="setting-row__label">
+                API cache
+                <div className="setting-row__sub">Force fresh data from Modrinth</div>
+              </div>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => { clearApiCache(); toast("Cache cleared", "success"); }}>
+                Clear
+              </button>
             </div>
           </div>
-          <div className="s-row">
-            <div className="s-label"><div className="s-label-t">Clear API Cache</div><div className="s-label-s">Force fresh data from Modrinth</div></div>
-            <button className="btn btn-ghost" onClick={() => { clearApiCache(); toast("Cache cleared!", "success"); }}>Clear</button>
-          </div>
-        </div>
+        </section>
 
-        {/* Browse & Pagination */}
-        <div className="s-card">
-          <div className="s-card-header">
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1={12} y1={15} x2={12} y2={3} /></svg>
-            Browse & Pagination
+        <section className="panel">
+          <div className="panel__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            Browse &amp; pagination
           </div>
-          {([["mods","Mods per page"],["rp","Resource Packs per page"],["shaders","Shaders per page"],["modpacks","Modpacks per page"]] as [keyof typeof perPage, string][]).map(([k, label]) => (
-            <div key={k} className="s-row">
-              <div className="s-label"><div className="s-label-t">{label}</div></div>
-              <select className="s-select" value={perPage[k]} onChange={(e) => setPerPage({ [k]: e.target.value === 'auto' ? 'auto' : +e.target.value })}>
-                <option value="auto">Auto (Adaptive)</option>
-                {[10,20,25,40,50].map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </div>
-          ))}
-        </div>
+          <div className="panel__body">
+            {([["mods", "Mods per page"], ["rp", "Resource packs per page"], ["shaders", "Shaders per page"], ["modpacks", "Modpacks per page"]] as [keyof typeof perPage, string][]).map(([k, label]) => (
+              <div key={k} className="setting-row">
+                <div className="setting-row__label">{label}</div>
+                <select
+                  className="form-select"
+                  style={{ width: 140 }}
+                  value={perPage[k]}
+                  onChange={(e) => setPerPage({ [k]: e.target.value === "auto" ? "auto" : +e.target.value })}
+                >
+                  <option value="auto">Auto</option>
+                  {[10, 20, 25, 40, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+        </section>
 
-        {/* About */}
-        <div className="s-card">
-          <div className="s-card-header">
-            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx={12} cy={12} r={10} /><line x1={12} y1={8} x2={12} y2={12} /><line x1={12} y1={16} x2={12.01} y2={16} /></svg>
+        <section className="panel">
+          <div className="panel__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx={12} cy={12} r={9} /><path d="M12 8v.01M12 11v5" />
+            </svg>
             About
           </div>
-          <div className="s-row">
-            <div className="s-label"><div className="s-label-t">MLauncher</div><div className="s-label-s">Minecraft instance manager powered by Modrinth</div></div>
-            <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12, color: "var(--accent)" }}>v1.0.0</span>
+          <div className="panel__body">
+            <div className="setting-row">
+              <div className="setting-row__label">
+                MLauncher
+                <div className="setting-row__sub">Minecraft instance manager powered by Modrinth</div>
+              </div>
+              <span className="mono" style={{ fontSize: 12, color: "var(--text-3)" }}>v1.0.0</span>
+            </div>
+            <div className="setting-row">
+              <div className="setting-row__label">Built with</div>
+              <span className="muted" style={{ fontSize: 12 }}>Tauri · React · Zustand</span>
+            </div>
           </div>
-          <div className="s-row">
-            <div className="s-label"><div className="s-label-t">Built with</div></div>
-            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Tauri + React + Zustand</span>
-          </div>
-        </div>
+        </section>
       </div>
     </div>
   );
@@ -489,12 +536,10 @@ export function ProfilePage() {
   const [authTab, setAuthTab] = useState<"login" | "register">("login");
   const [authServer, setAuthServer] = useState<"tlauncher" | "elyby">("tlauncher");
 
-  // Login state
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
 
-  // Register state
   const [regUsername, setRegUsername] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
@@ -505,6 +550,20 @@ export function ProfilePage() {
     setLoginEmail(""); setLoginPassword("");
     setRegUsername(""); setRegEmail(""); setRegPassword(""); setRegPassword2("");
     setShowLogin(false);
+  }
+
+  async function resolveSkinUrl(username: string, token: string) {
+    try {
+      const skinResp = await fetch(`https://auth.tlauncher.org/textures/${username}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (skinResp.ok) {
+        const skinData = await skinResp.json();
+        const url = skinData?.SKIN?.url ?? skinData?.textures?.SKIN?.url;
+        if (url) return url as string;
+      }
+    } catch { /* fall through to the direct png */ }
+    return `https://auth.tlauncher.org/skin/fileservice/skins/skin_${username.toLowerCase()}.png`;
   }
 
   async function handleTlLogin() {
@@ -520,23 +579,7 @@ export function ProfilePage() {
         password: loginPassword,
         server: authServer,
       });
-      // Загружаем URL скина с TLauncher (требует авторизации)
-      let skinUrl: string | undefined;
-      try {
-        const skinResp = await fetch(`https://auth.tlauncher.org/textures/${result.username}`, {
-          headers: { Authorization: `Bearer ${result.access_token}` }
-        });
-        if (skinResp.ok) {
-          const skinData = await skinResp.json();
-          skinUrl = skinData?.SKIN?.url ?? skinData?.textures?.SKIN?.url ?? undefined;
-        }
-        // Fallback: прямой URL PNG по нику в lowercase
-        if (!skinUrl) {
-          skinUrl = `https://auth.tlauncher.org/skin/fileservice/skins/skin_${result.username.toLowerCase()}.png`;
-        }
-      } catch {
-        skinUrl = `https://auth.tlauncher.org/skin/fileservice/skins/skin_${result.username.toLowerCase()}.png`;
-      }
+      const skinUrl = await resolveSkinUrl(result.username, result.access_token);
       setAccount({
         type: authServer === "tlauncher" ? "tlauncher" : "elyby",
         username: result.username,
@@ -546,8 +589,7 @@ export function ProfilePage() {
         skinUrl,
       });
       resetForms();
-      const serverName = authServer === "tlauncher" ? "TLauncher" : "Ely.by";
-      toast(`Вошли как ${result.username} (${serverName})`, "success");
+      toast(`Вошли как ${result.username}`, "success");
     } catch (err) {
       toast(`Ошибка входа: ${err}`, "error");
     } finally {
@@ -581,22 +623,7 @@ export function ProfilePage() {
         password: regPassword,
         server: authServer,
       });
-      // Загружаем URL скина с TLauncher (требует авторизации)
-      let skinUrl: string | undefined;
-      try {
-        const skinResp = await fetch(`https://auth.tlauncher.org/textures/${result.username}`, {
-          headers: { Authorization: `Bearer ${result.access_token}` }
-        });
-        if (skinResp.ok) {
-          const skinData = await skinResp.json();
-          skinUrl = skinData?.SKIN?.url ?? skinData?.textures?.SKIN?.url ?? undefined;
-        }
-        if (!skinUrl) {
-          skinUrl = `https://auth.tlauncher.org/skin/fileservice/skins/skin_${result.username.toLowerCase()}.png`;
-        }
-      } catch {
-        skinUrl = `https://auth.tlauncher.org/skin/fileservice/skins/skin_${result.username.toLowerCase()}.png`;
-      }
+      const skinUrl = await resolveSkinUrl(result.username, result.access_token);
       setAccount({
         type: authServer === "tlauncher" ? "tlauncher" : "elyby",
         username: result.username,
@@ -606,7 +633,7 @@ export function ProfilePage() {
         skinUrl,
       });
       resetForms();
-      toast(`Аккаунт создан! Вошли как ${result.username}`, "success");
+      toast(`Аккаунт создан — вошли как ${result.username}`, "success");
     } catch (err) {
       toast(`Ошибка регистрации: ${err}`, "error");
     } finally {
@@ -621,76 +648,16 @@ export function ProfilePage() {
 
   const displayName = account?.username ?? "Steve";
   const avatarLetter = displayName.charAt(0).toUpperCase();
-  const avatarColor = account
-    ? account.type === "tlauncher" ? "#4f8ef7" : "#1bd96a"
-    : "var(--text-muted)";
 
-  const accountTypeBadge = account
-    ? account.type === "tlauncher"
-      ? { label: "TLauncher", color: "#4f8ef7", bg: "rgba(79,142,247,0.12)" }
-      : { label: "Ely.by", color: "#1bd96a", bg: "rgba(27,217,106,0.12)" }
-    : null;
-
-  const inputStyle: React.CSSProperties = {
-    background: "var(--bg-elevated)",
-    border: "1.5px solid var(--border)",
-    borderRadius: 10,
-    padding: "10px 14px",
-    color: "var(--text-primary)",
-    fontSize: 13,
-    outline: "none",
-    width: "100%",
-    boxSizing: "border-box",
-    transition: "border-color 0.15s",
-  };
-
-  const serverBtnStyle = (active: boolean): React.CSSProperties => ({
-    flex: 1,
-    padding: "8px 0",
-    borderRadius: 8,
-    border: active ? "1.5px solid var(--accent)" : "1.5px solid var(--border)",
-    cursor: "pointer",
-    fontSize: 12,
-    fontWeight: 700,
-    background: active ? "color-mix(in srgb, var(--accent) 12%, transparent)" : "var(--bg-elevated)",
-    color: active ? "var(--accent)" : "var(--text-muted)",
-    transition: "all 0.18s",
-    letterSpacing: "0.01em",
-  });
+  const accountLabel = account
+    ? account.type === "tlauncher" ? "TLauncher" : "Ely.by"
+    : "Offline account";
 
   return (
-    <div className="page active" id="pg-profile">
-      <div style={{ maxWidth: 520, margin: "0 auto", padding: "8px 0 24px" }}>
-
-        {/* ── Avatar + Identity block ── */}
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 20,
-          padding: "28px 24px 24px",
-          background: "var(--bg-surface)",
-          border: "1px solid var(--border)",
-          borderRadius: 16,
-          marginBottom: 12,
-        }}>
-          {/* Avatar */}
-          <div style={{
-            width: 76,
-            height: 76,
-            borderRadius: 20,
-            background: `color-mix(in srgb, ${avatarColor} 18%, transparent)`,
-            border: `2px solid color-mix(in srgb, ${avatarColor} 35%, transparent)`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 32,
-            fontWeight: 800,
-            color: avatarColor,
-            flexShrink: 0,
-            letterSpacing: "-0.02em",
-            overflow: "hidden",
-            position: "relative",
-          }}>
+    <div className="page profile-page" id="pg-profile">
+      <div className="profile-wrap">
+        <div className="profile-card">
+          <div className="profile-card__avatar">
             {account?.skinUrl ? (
               <div
                 style={{
@@ -698,260 +665,168 @@ export function ProfilePage() {
                   height: "100%",
                   backgroundImage: `url(${account.skinUrl})`,
                   backgroundRepeat: "no-repeat",
-                  // Текстура 64×64, лицо на 8,8. Масштаб = 72/8 = 9x → итого 576×576
                   backgroundSize: "576px 576px",
-                  // Лицо начинается с пикселя 8,8 → смещение -72px -72px
                   backgroundPosition: "-72px -72px",
                   imageRendering: "pixelated",
+                }}
+                onError={(e) => {
+                  const el = e.currentTarget as HTMLDivElement;
+                  el.style.backgroundImage = "none";
+                  el.textContent = avatarLetter;
                 }}
               />
             ) : avatarLetter}
           </div>
 
-          {/* Info */}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, marginBottom: 6 }}>
-              {displayName}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              {accountTypeBadge ? (
-                <span style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  padding: "3px 10px",
-                  borderRadius: 20,
-                  background: accountTypeBadge.bg,
-                  color: accountTypeBadge.color,
-                  letterSpacing: "0.03em",
-                }}>
-                  {accountTypeBadge.label}
-                </span>
-              ) : (
-                <span style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: "3px 10px",
-                  borderRadius: 20,
-                  background: "var(--bg-elevated)",
-                  color: "var(--text-muted)",
-                }}>
-                  Offline
-                </span>
-              )}
-
+          <div className="profile-card__info">
+            <div className="profile-card__name">{displayName}</div>
+            <div className="profile-card__meta">
+              <span className="project-chip">{accountLabel}</span>
             </div>
           </div>
 
-          {/* Logout */}
           {account && (
-            <button
-              onClick={handleLogout}
-              style={{
-                background: "transparent",
-                border: "1.5px solid color-mix(in srgb, var(--red) 40%, transparent)",
-                borderRadius: 8,
-                color: "var(--red)",
-                padding: "6px 14px",
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-                flexShrink: 0,
-                transition: "background 0.15s",
-              }}
-            >
-              Выйти
-            </button>
+            <button className="btn btn-ghost btn-sm" type="button" onClick={handleLogout}>Выйти</button>
           )}
         </div>
 
-        {/* ── Auth section ── */}
         {!account && (
-          <div style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border)",
-            borderRadius: 16,
-            overflow: "hidden",
-          }}>
+          <div className="panel" style={{ marginTop: 12 }}>
             {!showLogin ? (
-              /* Not logged in — CTA */
-              <div style={{ padding: "28px 24px", textAlign: "center" }}>
-                <div style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 14,
-                  background: "color-mix(in srgb, var(--accent) 14%, transparent)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin: "0 auto 16px",
-                }}>
-                  <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={2}>
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-                  </svg>
-                </div>
-                <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 6 }}>Войдите в аккаунт</div>
-                <div style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20, lineHeight: 1.5 }}>
-                  Поддерживаются аккаунты TLauncher и Ely.by.<br/>Необходимо для LAN-игры с друзьями.
-                </div>
-                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  <button className="btn btn-primary" onClick={() => { setAuthTab("login"); setShowLogin(true); }}>
+              <div className="panel__body" style={{ alignItems: "center", textAlign: "center", padding: 28 }}>
+                <div className="profile-card__name" style={{ fontSize: 15 }}>Войдите в аккаунт</div>
+                <p className="panel__hint" style={{ maxWidth: "40ch", lineHeight: 1.55 }}>
+                  Поддерживаются аккаунты TLauncher и Ely.by. Аккаунт нужен для игры с друзьями по сети.
+                </p>
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button className="btn btn-primary btn-sm" type="button" onClick={() => { setAuthTab("login"); setShowLogin(true); }}>
                     Войти
                   </button>
-                  <button className="btn btn-ghost" onClick={() => { setAuthTab("register"); setShowLogin(true); }}>
+                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => { setAuthTab("register"); setShowLogin(true); }}>
                     Создать аккаунт
                   </button>
                 </div>
               </div>
             ) : (
-              /* Auth form */
-              <div style={{ padding: "20px 24px" }}>
-                {/* Tab switcher */}
-                <div style={{
-                  display: "flex",
-                  gap: 2,
-                  background: "var(--bg-elevated)",
-                  borderRadius: 10,
-                  padding: 3,
-                  marginBottom: 18,
-                }}>
-                  {(["login", "register"] as const).map((tab) => (
+              <div className="panel__body">
+                <div className="segmented" style={{ marginBottom: 4 }}>
+                  {(["login", "register"] as const).map((t) => (
                     <button
-                      key={tab}
-                      onClick={() => setAuthTab(tab)}
-                      style={{
-                        flex: 1,
-                        padding: "7px 0",
-                        borderRadius: 8,
-                        border: "none",
-                        cursor: "pointer",
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        background: authTab === tab ? "var(--accent)" : "transparent",
-                        color: authTab === tab ? "#fff" : "var(--text-muted)",
-                        transition: "all 0.18s",
-                        letterSpacing: "0.01em",
-                      }}
+                      key={t}
+                      type="button"
+                      className={`seg-btn${authTab === t ? " active" : ""}`}
+                      onClick={() => setAuthTab(t)}
                     >
-                      {tab === "login" ? "Войти" : "Регистрация"}
+                      {t === "login" ? "Войти" : "Регистрация"}
                     </button>
                   ))}
                 </div>
 
-                {authTab === "login" ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {/* Server selector */}
-                    <div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6, letterSpacing: "0.05em", textTransform: "uppercase" }}>
-                        Тип аккаунта
-                      </div>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        {(["tlauncher", "elyby"] as const).map((srv) => (
-                          <button
-                            key={srv}
-                            onClick={() => setAuthServer(srv)}
-                            style={serverBtnStyle(authServer === srv)}
-                          >
-                            {srv === "tlauncher" ? "TLauncher" : "Ely.by"}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                <div>
+                  <label className="field-label">Тип аккаунта</label>
+                  <div className="segmented">
+                    {(["tlauncher", "elyby"] as const).map((srv) => (
+                      <button
+                        key={srv}
+                        type="button"
+                        className={`seg-btn${authServer === srv ? " active" : ""}`}
+                        onClick={() => setAuthServer(srv)}
+                      >
+                        {srv === "tlauncher" ? "TLauncher" : "Ely.by"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                    <input
-                      type="text"
-                      placeholder={authServer === "tlauncher" ? "Никнейм TLauncher" : "Email от Ely.by"}
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      style={inputStyle}
-                      onKeyDown={(e) => e.key === "Enter" && handleTlLogin()}
-                    />
-                    <input
-                      type="password"
-                      placeholder="Пароль"
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      style={inputStyle}
-                      onKeyDown={(e) => e.key === "Enter" && handleTlLogin()}
-                    />
-                    <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                      <button className="btn btn-primary" onClick={handleTlLogin} disabled={loginLoading} style={{ flex: 1 }}>
+                {authTab === "login" ? (
+                  <>
+                    <div>
+                      <label className="field-label">Логин</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder={authServer === "tlauncher" ? "Никнейм TLauncher" : "Email от Ely.by"}
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleTlLogin()}
+                        style={{ width: "100%" }}
+                      />
+                    </div>
+                    <div>
+                      <label className="field-label">Пароль</label>
+                      <input
+                        type="password"
+                        className="form-input"
+                        placeholder="Пароль"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleTlLogin()}
+                        style={{ width: "100%" }}
+                      />
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button className="btn btn-primary" type="button" onClick={handleTlLogin} disabled={loginLoading} style={{ flex: 1 }}>
                         {loginLoading ? "Вход…" : "Войти"}
                       </button>
-                      <button className="btn btn-ghost" onClick={resetForms} disabled={loginLoading}>
-                        Отмена
-                      </button>
+                      <button className="btn btn-ghost" type="button" onClick={resetForms} disabled={loginLoading}>Отмена</button>
                     </div>
-                  </div>
+                  </>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {/* Server selector for register */}
+                  <>
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6, letterSpacing: "0.05em", textTransform: "uppercase" }}>
-                        Тип аккаунта
-                      </div>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        {(["tlauncher", "elyby"] as const).map((srv) => (
-                          <button
-                            key={srv}
-                            onClick={() => setAuthServer(srv)}
-                            style={serverBtnStyle(authServer === srv)}
-                          >
-                            {srv === "tlauncher" ? "TLauncher" : "Ely.by"}
-                          </button>
-                        ))}
-                      </div>
+                      <label className="field-label">Никнейм</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Только латиница"
+                        value={regUsername}
+                        onChange={(e) => setRegUsername(e.target.value)}
+                        style={{ width: "100%" }}
+                      />
                     </div>
-
-                    <input
-                      type="text"
-                      placeholder="Никнейм (только латиница)"
-                      value={regUsername}
-                      onChange={(e) => setRegUsername(e.target.value)}
-                      style={inputStyle}
-                      onKeyDown={(e) => e.key === "Enter" && handleTlRegister()}
-                    />
-                    <input
-                      type="email"
-                      placeholder="Email"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      style={inputStyle}
-                      onKeyDown={(e) => e.key === "Enter" && handleTlRegister()}
-                    />
-                    <input
-                      type="password"
-                      placeholder="Пароль (мин. 6 символов)"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      style={inputStyle}
-                      onKeyDown={(e) => e.key === "Enter" && handleTlRegister()}
-                    />
-                    <input
-                      type="password"
-                      placeholder="Повторите пароль"
-                      value={regPassword2}
-                      onChange={(e) => setRegPassword2(e.target.value)}
-                      style={{
-                        ...inputStyle,
-                        borderColor: regPassword2 && regPassword !== regPassword2 ? "var(--red)" : "var(--border)",
-                      }}
-                      onKeyDown={(e) => e.key === "Enter" && handleTlRegister()}
-                    />
-                    <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                      <button className="btn btn-primary" onClick={handleTlRegister} disabled={regLoading} style={{ flex: 1 }}>
+                    <div>
+                      <label className="field-label">Email</label>
+                      <input
+                        type="email"
+                        className="form-input"
+                        placeholder="you@example.com"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        style={{ width: "100%" }}
+                      />
+                    </div>
+                    <div>
+                      <label className="field-label">Пароль</label>
+                      <input
+                        type="password"
+                        className="form-input"
+                        placeholder="Минимум 6 символов"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        style={{ width: "100%" }}
+                      />
+                    </div>
+                    <div>
+                      <label className="field-label">Повторите пароль</label>
+                      <input
+                        type="password"
+                        className="form-input"
+                        placeholder="Ещё раз"
+                        value={regPassword2}
+                        onChange={(e) => setRegPassword2(e.target.value)}
+                        style={{
+                          width: "100%",
+                          borderColor: regPassword2 && regPassword !== regPassword2 ? "var(--danger)" : undefined,
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button className="btn btn-primary" type="button" onClick={handleTlRegister} disabled={regLoading} style={{ flex: 1 }}>
                         {regLoading ? "Создание…" : "Создать аккаунт"}
                       </button>
-                      <button className="btn btn-ghost" onClick={resetForms} disabled={regLoading}>
-                        Отмена
-                      </button>
+                      <button className="btn btn-ghost" type="button" onClick={resetForms} disabled={regLoading}>Отмена</button>
                     </div>
-
-                    <div style={{ fontSize: 11, color: "var(--text-muted)", textAlign: "center", marginTop: 2 }}>
-                      Регистрация на{" "}
-                      <a href="https://ely.by" target="_blank" rel="noreferrer" style={{ color: "var(--accent)", textDecoration: "none" }}>ely.by</a>
-                      {" "}или TLauncher
-                    </div>
-                  </div>
+                  </>
                 )}
               </div>
             )}

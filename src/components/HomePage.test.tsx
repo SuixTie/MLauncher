@@ -79,7 +79,7 @@ describe('HomePage news', () => {
     render(<HomePage />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Failed to load news/i)).toBeInTheDocument();
+      expect(screen.getByText(/Couldn’t load news/i)).toBeInTheDocument();
     });
 
     // No stale hardcoded fallback content
@@ -94,7 +94,7 @@ describe('HomePage news', () => {
     const { container } = render(<HomePage />);
 
     await waitFor(() => {
-      const skeletons = container.querySelectorAll('.home-news-card--skeleton');
+      const skeletons = container.querySelectorAll('.home-news__item--skeleton');
       expect(skeletons.length).toBe(6);
     });
   });
@@ -108,10 +108,10 @@ describe('HomePage news', () => {
     const { container } = render(<HomePage />);
 
     await waitFor(() => {
-      expect(container.querySelectorAll('.home-news-card').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('.home-news__item').length).toBeGreaterThan(0);
     });
 
-    const firstCard = container.querySelector('.home-news-card') as HTMLElement;
+    const firstCard = container.querySelector('.home-news__item') as HTMLElement;
     fireEvent.click(firstCard);
 
     // Tauri shell open fails in jsdom, so the window.open fallback must fire
@@ -127,14 +127,15 @@ describe('HomePage news', () => {
     const { container } = render(<HomePage />);
 
     await waitFor(() => {
-      expect(container.querySelector('.home-news-card img')).toBeInTheDocument();
+      expect(container.querySelector('.home-news__item img')).toBeInTheDocument();
     });
 
-    const img = container.querySelector('.home-news-card img') as HTMLImageElement;
+    const img = container.querySelector('.home-news__item img') as HTMLImageElement;
     fireEvent.error(img);
 
     await waitFor(() => {
-      expect(container.querySelector('.home-news-card__fallback')).toBeInTheDocument();
+      expect(img).not.toBeVisible();
+      expect(container.querySelector('.home-news__fallback')).toBeVisible();
     });
   });
 
@@ -144,12 +145,9 @@ describe('HomePage news', () => {
     render(<HomePage />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Minecraft Launcher/i)).toBeInTheDocument();
-      expect(screen.getByText(/Manage your/i)).toBeInTheDocument();
-      expect(screen.getByText(/New Instance/i)).toBeInTheDocument();
-      expect(screen.getByText(/Recent Instances/i)).toBeInTheDocument();
-      expect(screen.getByText(/Minecraft News/i)).toBeInTheDocument();
-      expect(screen.getAllByText(/View all/i).length).toBeGreaterThan(0);
+      expect(screen.getByRole('region', { name: /Continue playing/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^Instances$/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /News/i })).toBeInTheDocument();
     });
   });
 });
