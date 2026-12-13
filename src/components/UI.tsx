@@ -2,31 +2,32 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { MrItem, useStore } from "../store";
 
 // ── Colour palette for icon fallbacks ───────────────────────────
-const PAL = ["#1bd96a","#4f8ef7","#f16c37","#8b5cf6","#00c4b4","#febc2e","#f25252","#28c840"];
+const PAL = ["#4f9a52", "#5b8fd6", "#c47a4a", "#8b7bd8", "#4f9a9a", "#c2a04a", "#c2605a", "#5f9e6f"];
 function pal(id: string) {
   return PAL[(id.charCodeAt(0) + (id.charCodeAt(1) || 0)) % PAL.length];
 }
 
 // ── ModIcon ──────────────────────────────────────────────────────
-export function ModIcon({ item, size = 52, style }: { item: MrItem; size?: number; style?: React.CSSProperties }) {
+export function ModIcon({ item, size = 44, style }: { item: MrItem; size?: number; style?: React.CSSProperties }) {
   const [imgErr, setImgErr] = useState(false);
   const bg = pal(item.id);
   const initials = item.name.split(/\s+/).map((w) => w[0] || "").join("").toUpperCase().slice(0, 2);
-  const s = `${size}px`;
   return (
-    <div className="mod-icon" style={{
-      width: s, height: s, minWidth: s, borderRadius: 10, overflow: "hidden",
-      background: bg + "22", border: "1px solid rgba(255,255,255,.07)",
-      display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: Math.round(size * 0.3), fontWeight: 800, color: bg,
-      fontFamily: "'JetBrains Mono',monospace", position: "relative", flexShrink: 0,
-      ...style
-    }}>
-      {(!item.iconUrl || imgErr)
+    <div
+      className="mod-icon"
+      style={{
+        width: size,
+        height: size,
+        minWidth: size,
+        fontSize: Math.max(11, Math.round(size * 0.32)),
+        background: `${bg}1f`,
+        color: bg,
+        ...style,
+      }}
+    >
+      {!item.iconUrl || imgErr
         ? <span>{initials}</span>
-        : <img loading="lazy" src={item.iconUrl} width={size} height={size}
-            style={{ position: "absolute", inset: 0, width: s, height: s, objectFit: "cover" }}
-            onError={() => setImgErr(true)} />
+        : <img loading="lazy" src={item.iconUrl} alt="" onError={() => setImgErr(true)} />
       }
     </div>
   );
@@ -45,20 +46,104 @@ export function LoaderTags({ loaders, limit }: { loaders?: string[]; limit?: num
 function CardProgress({ visible, progress }: { visible: boolean; progress: number }) {
   if (!visible) return null;
   return (
-    <div style={{
-      position: "absolute",
-      bottom: 0, left: 0, right: 0,
-      height: 3,
-      zIndex: 10,
-      overflow: "hidden",
-    }}>
-      <div style={{
-        height: "100%",
-        width: `${progress}%`,
-        background: "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #fff))",
-        boxShadow: "0 0 8px var(--accent)",
-        transition: "width 0.08s ease-out",
-      }} />
+    <div className="card-progress">
+      <div style={{ width: `${progress}%` }} />
+    </div>
+  );
+}
+
+function Stat({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <span className="mod-stat">
+      {icon}
+      {children}
+    </span>
+  );
+}
+
+const DownloadIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+  </svg>
+);
+
+const HeartIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="3 6 5 6 21 6" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <line x1="10" y1="11" x2="10" y2="17" />
+    <line x1="14" y1="11" x2="14" y2="17" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="20 6 9 17 4 12" />
+  </svg>
+);
+
+const PlusIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+function InstallButton({
+  installed,
+  installing,
+  onInstall,
+  onHoverChange,
+}: {
+  installed: boolean;
+  installing: boolean;
+  onInstall: () => void;
+  onHoverChange?: (v: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`btn-install${installed ? " installed" : ""}`}
+      onClick={(e) => { e.stopPropagation(); onInstall(); }}
+      onMouseEnter={() => onHoverChange?.(true)}
+      onMouseLeave={() => onHoverChange?.(false)}
+    >
+      {installing && !installed ? (
+        "Installing…"
+      ) : installed ? (
+        <span className="btn-install-swap">
+          <span className="btn-install-idle"><CheckIcon />Installed</span>
+          <span className="btn-install-hover"><TrashIcon />Remove</span>
+        </span>
+      ) : (
+        <><PlusIcon />Install</>
+      )}
+    </button>
+  );
+}
+
+function ModToggle({
+  disabled,
+  onToggle,
+}: {
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div
+      className="mod-toggle-wrapper"
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
+      title={disabled ? "Enable" : "Disable"}
+    >
+      <div className={`mod-toggle-switch ${disabled ? "" : "active"}`}>
+        <div className="mod-toggle-thumb" />
+      </div>
+      <span className="mod-toggle-label">{disabled ? "Disabled" : "Enabled"}</span>
     </div>
   );
 }
@@ -75,144 +160,45 @@ interface ModCardProps {
   onToggle?: () => void;
 }
 export function ModCard({ item, installed, onInstall, onClick, compactView = false, showBackgrounds = false, disabled = false, onToggle }: ModCardProps) {
-  const [isHovering, setIsHovering] = useState(false);
   const installingMods = useStore((s) => s.installingMods);
   const installProgress = useStore((s) => s.installProgress);
   const isInstalling = installingMods.includes(item.id);
   const pct = installProgress[item.id] ?? 0;
-  
+
   const bgImage = item.featured_image || item.iconUrl;
-  const hasBackground = showBackgrounds && !!bgImage;
-  
+
   return (
-    <div 
-      className={`mod-card ${hasBackground ? 'mod-card-with-bg' : ''} ${disabled ? 'mod-card-disabled' : ''} ${isInstalling ? 'mod-card-installing' : ''}`}
-      style={{ cursor: "pointer", position: "relative", overflow: "hidden" }}
+    <div
+      className={`mod-card${showBackgrounds && bgImage ? " mod-card-with-bg" : ""}${disabled ? " mod-card-disabled" : ""}`}
       onClick={onClick}
     >
-      {bgImage && (
-        <div 
-          className="mod-card-bg"
-          style={{
-            backgroundImage: `linear-gradient(to right, rgba(19, 22, 30, 0.98) 0%, rgba(19, 22, 30, 0.92) 40%, rgba(19, 22, 30, 0.85) 60%, rgba(19, 22, 30, 0.75) 100%), url(${bgImage})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center right',
-            backgroundRepeat: 'no-repeat',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            opacity: showBackgrounds ? 1 : 0,
-            transition: 'opacity 0.3s ease',
-            pointerEvents: 'none',
-            zIndex: 0
-          }}
-        />
+      {bgImage && showBackgrounds && (
+        <div className="mod-card-bg" style={{ backgroundImage: `url(${bgImage})` }} />
       )}
-      <ModIcon item={item} size={56} style={{ position: 'relative', zIndex: 1 }} />
-      <div className="mod-info" style={{ position: 'relative', zIndex: 1 }}>
+
+      <ModIcon item={item} size={44} />
+
+      <div className="mod-info">
         <div className="mod-name">{item.name}</div>
-        <div className="mod-tags">
+
+        {!compactView && item.desc && <div className="mod-desc">{item.desc}</div>}
+
+        <div className="mod-meta">
           <LoaderTags loaders={item.loaders} limit={compactView ? 1 : undefined} />
           <span className="mod-tag mr">MR</span>
+          {!compactView && item.dl && <Stat icon={<DownloadIcon />}>{item.dl}</Stat>}
+          {!compactView && item.r && <Stat icon={<HeartIcon />}>{item.r}</Stat>}
+          {!compactView && (item.organization || item.author) && (
+            <Stat>by {item.organization || item.author}</Stat>
+          )}
         </div>
-        {!compactView && <div className="mod-desc">{item.desc}</div>}
-        {!compactView && (
-          <div className="mod-stats">
-            {item.dl ? (
-              <div className="mod-stat">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
-                </svg>
-                {item.dl}
-              </div>
-            ) : (
-              <div className="mod-stat">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
-                </svg>
-                Unknown
-              </div>
-            )}
-            {item.r ? (
-              <div className="mod-stat">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
-                {item.r}
-              </div>
-            ) : (
-              <div className="mod-stat">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
-                Unknown
-              </div>
-            )}
-            {item.author && (
-              <div className="mod-stat">
-                by {item.organization || item.author}
-              </div>
-            )}
-            {!item.author && item.organization && (
-              <div className="mod-stat">
-                by {item.organization}
-              </div>
-            )}
-          </div>
-        )}
       </div>
-      <div className="mod-action" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'stretch', justifyContent: 'space-between', height: '100%' }}>
-        <button
-          className={`btn-install${installed ? " installed" : ""}`}
-          onClick={(e) => { e.stopPropagation(); onInstall(); }}
-          onMouseEnter={() => setIsHovering(true)}
-          onMouseLeave={() => setIsHovering(false)}
-        >
-          {isInstalling && !installed ? (
-            "Installing..."
-          ) : installed 
-            ? (
-              <>
-                {isHovering ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <line x1="10" y1="11" x2="10" y2="17" />
-                    <line x1="14" y1="11" x2="14" y2="17" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <polyline points="20 6 9 17 4 12"/>
-                  </svg>
-                )}
-                {isHovering ? "Delete" : "Installed"}
-              </>
-            )
-            : (
-              <>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M12 5v14M5 12h14"/>
-                </svg>
-                Install
-              </>
-            )
-          }
-        </button>
-        {installed && onToggle && (
-          <div
-            className="mod-toggle-wrapper"
-            onClick={(e) => { e.stopPropagation(); onToggle(); }}
-            title={disabled ? "Enable mod" : "Disable mod"}
-          >
-            <span className="mod-toggle-label">{disabled ? "Disabled" : "Enabled"}</span>
-            <div className={`mod-toggle-switch ${disabled ? "" : "active"}`}>
-              <div className="mod-toggle-thumb" />
-            </div>
-          </div>
-        )}
+
+      <div className="mod-action">
+        <InstallButton installed={installed} installing={isInstalling} onInstall={onInstall} />
+        {installed && onToggle && <ModToggle disabled={disabled} onToggle={onToggle} />}
       </div>
+
       <CardProgress visible={isInstalling && !installed} progress={pct} />
     </div>
   );
@@ -220,55 +206,29 @@ export function ModCard({ item, installed, onInstall, onClick, compactView = fal
 
 // ── ResourcePack card ────────────────────────────────────────────
 export function RpCard({ item, installed, onInstall, onClick }: ModCardProps) {
-  const [isHovering, setIsHovering] = useState(false);
   const installingMods = useStore((s) => s.installingMods);
   const installProgress = useStore((s) => s.installProgress);
   const isInstalling = installingMods.includes(item.id);
   const pct = installProgress[item.id] ?? 0;
-  
+
   return (
-    <div className="rp-card" style={{ cursor: "pointer", position: "relative", overflow: "hidden" }} onClick={onClick}>
-      <ModIcon item={item} />
+    <div className="mod-card rp-card" onClick={onClick}>
+      <ModIcon item={item} size={44} />
+
       <div className="mod-info">
         <div className="mod-name">{item.name}</div>
-        <div className="mod-desc">{item.desc}</div>
-        <div className="mod-stats">
-          {item.dl && <div className="mod-stat">↓ {item.dl}</div>}
-          <div className="mod-stat">★ {item.r}</div>
-          {item.author && <div className="mod-stat">by {item.author}</div>}
+        {item.desc && <div className="mod-desc">{item.desc}</div>}
+        <div className="mod-meta">
+          {item.dl && <Stat icon={<DownloadIcon />}>{item.dl}</Stat>}
+          {item.r && <Stat icon={<HeartIcon />}>{item.r}</Stat>}
+          {item.author && <Stat>by {item.author}</Stat>}
         </div>
       </div>
+
       <div className="mod-action">
-        <button 
-          className={`btn-install${installed ? " installed" : ""}`} 
-          onClick={(e) => { e.stopPropagation(); onInstall(); }}
-          onMouseEnter={() => setIsHovering(true)}
-          onMouseLeave={() => setIsHovering(false)}
-        >
-          {isInstalling && !installed
-            ? "⟳"
-            : installed 
-              ? (
-                <>
-                  {isHovering ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={11} height={11}>
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={11} height={11}>
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  )}
-                  {isHovering ? "Delete" : "Installed"}
-                </>
-              )
-              : "+ Install"
-          }
-        </button>
+        <InstallButton installed={installed} installing={isInstalling} onInstall={onInstall} />
       </div>
+
       <CardProgress visible={isInstalling && !installed} progress={pct} />
     </div>
   );
@@ -291,7 +251,7 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
   const pct = installProgress[item.id] ?? 0;
   const perfLabel = getPerfCategory(item.id);
   const perfClass = PERF_MAP[perfLabel];
-  
+
   // Build slides array: only screenshots from gallery, NO iconUrl
   const slides = React.useMemo(() => {
     const urls: string[] = [];
@@ -303,13 +263,13 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
     if (item.gallery) item.gallery.forEach(add);
     return urls;
   }, [item.featured_image, item.gallery]);
-  
+
   const hasSlideshow = slides.length > 0;
   const fallbackSrc = React.useMemo(() => {
     if (slides.length > 0) return null;
     return item.iconUrl || null;
   }, [slides, item.iconUrl]);
-  
+
   const [imgErrors, setImgErrors] = useState<Set<number>>(new Set());
   const [activeSlide, setActiveSlide] = useState(0);
   const [prevSlide, setPrevSlide] = useState<number | null>(null);
@@ -317,7 +277,7 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
   const autoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fadeTimer = useRef<ReturnType<typeof setTimeout>>();
   const isHoveringRef = useRef(false);
-  
+
   // Smooth crossfade: when activeSlide changes, keep the old slide fading out
   useEffect(() => {
     if (!hasSlideshow) return;
@@ -380,81 +340,26 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
     const bgImage = showBackgrounds ? (item.featured_image || item.iconUrl) : null;
     return (
       <div
-        className={`mod-card ${bgImage ? 'mod-card-with-bg' : ''} ${isInstalling ? 'mod-card-installing' : ''}`}
-        style={{ cursor: "pointer", position: "relative", overflow: "hidden" }}
+        className={`mod-card${bgImage ? " mod-card-with-bg" : ""}${disabled ? " mod-card-disabled" : ""}`}
         onClick={onClick}
       >
-        {bgImage && (
-          <div
-            className="mod-card-bg"
-            style={{
-              backgroundImage: `linear-gradient(to right, rgba(19, 22, 30, 0.98) 0%, rgba(19, 22, 30, 0.92) 40%, rgba(19, 22, 30, 0.85) 60%, rgba(19, 22, 30, 0.75) 100%), url(${bgImage})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center right',
-              backgroundRepeat: 'no-repeat',
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              opacity: 1,
-              transition: 'opacity 0.3s ease',
-              pointerEvents: 'none',
-              zIndex: 0
-            }}
-          />
-        )}
-        <ModIcon item={item} size={56} style={{ position: 'relative', zIndex: 1 }} />
-        <div className="mod-info" style={{ position: 'relative', zIndex: 1 }}>
+        {bgImage && <div className="mod-card-bg" style={{ backgroundImage: `url(${bgImage})` }} />}
+
+        <ModIcon item={item} size={44} />
+
+        <div className="mod-info">
           <div className="mod-name">{item.name}</div>
-          <div className="mod-tags">
-            <span className={`perf-badge ${perfClass}`} style={{ fontSize: 10, padding: '1px 6px', marginRight: 4 }}>{perfLabel}</span>
+          <div className="mod-meta">
+            <span className={`perf-badge ${perfClass}`}>{perfLabel}</span>
             <span className="mod-tag mr">MR</span>
           </div>
         </div>
-        <div className="mod-action" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'stretch', justifyContent: 'space-between', height: '100%' }}>
-          <button
-            className={`btn-install${installed ? " installed" : ""}`}
-            onClick={(e) => { e.stopPropagation(); onInstall(); }}
-            onMouseEnter={() => setIsHovering(true)}
-            onMouseLeave={() => setIsHovering(false)}
-          >
-            {isInstalling && !installed
-              ? "⟳"
-              : installed
-                ? (
-                  <>
-                    {isHovering ? (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={11} height={11}>
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        <line x1="10" y1="11" x2="10" y2="17" />
-                        <line x1="14" y1="11" x2="14" y2="17" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={11} height={11}>
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    )}
-                    {isHovering ? "Delete" : "Installed"}
-                  </>
-                )
-                : "+ Install"
-            }
-          </button>
-          {installed && onToggle && (
-            <div
-              className="mod-toggle-wrapper"
-              onClick={(e) => { e.stopPropagation(); onToggle(); }}
-              title={disabled ? "Enable mod" : "Disable mod"}
-            >
-              <span className="mod-toggle-label">{disabled ? "Disabled" : "Enabled"}</span>
-              <div className={`mod-toggle-switch ${disabled ? "" : "active"}`}>
-                <div className="mod-toggle-thumb" />
-              </div>
-            </div>
-          )}
+
+        <div className="mod-action">
+          <InstallButton installed={installed} installing={isInstalling} onInstall={onInstall} />
+          {installed && onToggle && <ModToggle disabled={disabled} onToggle={onToggle} />}
         </div>
+
         <CardProgress visible={isInstalling && !installed} progress={pct} />
       </div>
     );
@@ -464,37 +369,11 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
   return (
     <div
       className={`shader-card${disabled ? " shader-card-disabled" : ""}`}
-      style={{ cursor: "pointer", position: "relative", overflow: "hidden" }}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      {cardBgSrc && showBackgrounds && !hasError && (
-        <img
-          src={cardBgSrc}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setImgErrors(prev => new Set(prev).add(activeSlide))}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            width: '100%',
-            height: '100%',
-            minHeight: '180px',
-            objectFit: 'cover',
-            zIndex: 0,
-            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 40%, transparent 82%)',
-            maskImage: 'linear-gradient(to bottom, black 0%, black 40%, transparent 82%)',
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-
-      <div className="shader-preview card-thumb" style={{ position: 'relative' }}>
-        {/* Crossfade slideshow: only render active + prev slides (max 2) */}
+      <div className="shader-preview card-thumb">
         {!showBackgrounds && hasSlideshow && (
           <>
             {/* Previous/outgoing slide — fades out with CSS animation */}
@@ -504,11 +383,8 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
                 alt=""
                 loading="lazy"
                 decoding="async"
-                style={{
-                  position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-                  objectFit: 'cover', zIndex: 1, pointerEvents: 'none',
-                  animation: 'shaderFadeOut 0.45s ease forwards',
-                }}
+                className="shader-slide shader-slide--out"
+                style={{ animation: "shaderFadeOut 0.45s ease forwards" }}
               />
             )}
             {/* Active/incoming slide — always visible */}
@@ -518,30 +394,24 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
                 alt=""
                 loading="lazy"
                 decoding="async"
+                className="shader-slide"
                 onError={() => setImgErrors(prev => new Set(prev).add(activeSlide))}
-                style={{
-                  position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-                  objectFit: 'cover', zIndex: 2, opacity: 1,
-                  transition: 'opacity 0.45s ease',
-                }}
               />
             )}
           </>
         )}
         {!showBackgrounds && !hasSlideshow && currentSlide && !hasError ? (
-          <img src={currentSlide} style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            loading="lazy" decoding="async"
+          <img className="shader-slide" src={currentSlide} alt="" loading="lazy" decoding="async"
             onError={() => setImgErrors(prev => new Set(prev).add(activeSlide))} />
         ) : !showBackgrounds && fallbackSrc ? (
-          <img src={fallbackSrc} style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            loading="lazy" decoding="async"
+          <img className="shader-slide" src={fallbackSrc} alt="" loading="lazy" decoding="async"
             onError={() => setImgErrors(prev => new Set(prev).add(-1))} />
         ) : !showBackgrounds ? (
-          <span style={{ fontSize: 40 }}>🌅</span>
+          <span className="shader-preview-fallback">🌅</span>
         ) : null}
 
         {slides.length > 1 && (
-          <div className="card-thumb-dots" style={{ opacity: isHovering ? 1 : 0, transition: 'opacity 0.2s ease' }}>
+          <div className="card-thumb-dots" style={{ opacity: isHovering ? 1 : 0 }}>
             {slides.map((_, i) => (
               <div
                 key={i}
@@ -553,63 +423,20 @@ export function ShaderCard({ item, installed, onInstall, onClick, compactView = 
         )}
       </div>
 
-      <div className="shader-body" style={{ position: 'relative', zIndex: 1 }}>
+      <div className="shader-body">
         <div className="shader-name">{item.name}</div>
-        <div className="shader-desc">{item.desc}</div>
-        {item.author && (
-          <div className="mod-stats" style={{ marginTop: 8, marginBottom: 8 }}>
-            <div className="mod-stat">by {item.author}</div>
-          </div>
-        )}
+        {item.desc && <div className="shader-desc">{item.desc}</div>}
+        {item.author && <div className="shader-author">by {item.author}</div>}
+
         <div className="shader-footer">
           <span className={`perf-badge ${perfClass}`}>{perfLabel}</span>
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-            {installed && onToggle && (
-              <div
-                className="mod-toggle-wrapper"
-                onClick={(e) => { e.stopPropagation(); onToggle(); }}
-                title={disabled ? "Enable mod" : "Disable mod"}
-                style={{ height: 32, padding: "0 10px", borderRadius: 6 }}
-              >
-                <span className="mod-toggle-label">{disabled ? "Disabled" : "Enabled"}</span>
-                <div className={`mod-toggle-switch ${disabled ? "" : "active"}`}>
-                  <div className="mod-toggle-thumb" />
-                </div>
-              </div>
-            )}
-            <button 
-              className={`btn-install${installed ? " installed" : ""}`} 
-              style={{ padding: "4px 10px", fontSize: 11, height: 32 }} 
-              onClick={(e) => { e.stopPropagation(); onInstall(); }}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
-            >
-              {isInstalling && !installed
-                ? "⟳"
-                : installed 
-                  ? (
-                    <>
-                      {isHovering ? (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={11} height={11}>
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                          <line x1="10" y1="11" x2="10" y2="17" />
-                          <line x1="14" y1="11" x2="14" y2="17" />
-                        </svg>
-                      ) : (
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={11} height={11}>
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      )}
-                      {isHovering ? "Delete" : "Installed"}
-                    </>
-                  )
-                  : "+ Install"
-              }
-            </button>
+          <div className="shader-footer-actions">
+            {installed && onToggle && <ModToggle disabled={disabled} onToggle={onToggle} />}
+            <InstallButton installed={installed} installing={isInstalling} onInstall={onInstall} onHoverChange={setIsHovering} />
           </div>
         </div>
       </div>
+
       <CardProgress visible={isInstalling && !installed} progress={pct} />
     </div>
   );
@@ -620,19 +447,20 @@ export function SkeletonGrid({ count = 12, variant = "mod" }: { count?: number; 
   return <>
     {Array(count).fill(0).map((_, i) => (
       variant === "shader"
-        ? <div key={i} className="shader-card" style={{ opacity: 0.4 }}>
+        ? <div key={i} className="shader-card">
             <div className="shader-preview skeleton" />
             <div className="shader-body">
-              <div className="skeleton sk-line" style={{ height: 14, width: "60%", marginBottom: 8 }} />
+              <div className="skeleton sk-line" style={{ height: 13, width: "60%" }} />
               <div className="skeleton sk-line" style={{ height: 11, width: "90%" }} />
+              <div className="skeleton sk-line" style={{ height: 10, width: "40%" }} />
             </div>
           </div>
-        : <div key={i} className={variant === "rp" ? "rp-card" : "mod-card"} style={{ opacity: 0.4 }}>
-            <div className="sk-icon skeleton" style={{ width: 52, height: 52, borderRadius: 10, flexShrink: 0 }} />
+        : <div key={i} className="mod-card">
+            <div className="skeleton" style={{ width: 44, height: 44, borderRadius: 6, flexShrink: 0 }} />
             <div className="sk-lines">
-              <div className="sk-line skeleton" style={{ width: "55%", height: 13 }} />
-              <div className="sk-line skeleton" style={{ width: "85%", height: 11 }} />
-              <div className="sk-line skeleton" style={{ width: "65%", height: 10 }} />
+              <div className="skeleton sk-line" style={{ width: "55%", height: 13 }} />
+              <div className="skeleton sk-line" style={{ width: "85%", height: 11 }} />
+              <div className="skeleton sk-line" style={{ width: "45%", height: 10 }} />
             </div>
           </div>
     ))}

@@ -12,8 +12,8 @@ type ActionType = "install" | "remove" | "update" | "launch" | "create" | "confi
 
 function getActionType(message: string): ActionType {
   const m = message.toLowerCase();
-  if (m.includes("install") || m.includes("added")) return "install";
   if (m.includes("remov") || m.includes("delet") || m.includes("uninstall")) return "remove";
+  if (m.includes("install") || m.includes("added")) return "install";
   if (m.includes("updat")) return "update";
   if (m.includes("launch") || m.includes("start") || m.includes("play")) return "launch";
   if (m.includes("creat") || m.includes("new instance")) return "create";
@@ -53,8 +53,8 @@ const ACTION_META: Record<ActionType, { icon: React.ReactNode; color: string; bg
         <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
       </svg>
     ),
-    color: "var(--accent-blue)",
-    bg: "color-mix(in srgb,var(--accent-blue) 15%,transparent)",
+    color: "var(--accent)",
+    bg: "color-mix(in srgb,var(--accent) 15%,transparent)",
     label: "Updated",
   },
   launch: {
@@ -63,8 +63,8 @@ const ACTION_META: Record<ActionType, { icon: React.ReactNode; color: string; bg
         <polygon points="5 3 19 12 5 21 5 3"/>
       </svg>
     ),
-    color: "var(--accent-purple)",
-    bg: "color-mix(in srgb,var(--accent-purple) 15%,transparent)",
+    color: "var(--accent)",
+    bg: "color-mix(in srgb,var(--accent) 15%,transparent)",
     label: "Launched",
   },
   create: {
@@ -74,8 +74,8 @@ const ACTION_META: Record<ActionType, { icon: React.ReactNode; color: string; bg
         <line x1={5} y1={12} x2={19} y2={12}/>
       </svg>
     ),
-    color: "var(--accent-teal)",
-    bg: "color-mix(in srgb,var(--accent-teal) 15%,transparent)",
+    color: "var(--accent)",
+    bg: "color-mix(in srgb,var(--accent) 15%,transparent)",
     label: "Created",
   },
   config: {
@@ -85,8 +85,8 @@ const ACTION_META: Record<ActionType, { icon: React.ReactNode; color: string; bg
         <circle cx={12} cy={12} r={3}/>
       </svg>
     ),
-    color: "var(--accent-orange)",
-    bg: "color-mix(in srgb,var(--accent-orange) 15%,transparent)",
+    color: "var(--accent)",
+    bg: "color-mix(in srgb,var(--accent) 15%,transparent)",
     label: "Configured",
   },
   default: {
@@ -209,7 +209,7 @@ export default function ActivityPanel({ isOpen, onClose, activities }: ActivityP
                         <div key={activity.id} style={{
                           display: "flex", gap: 10, padding: "10px 12px",
                           background: "var(--bg-raised)", border: "1px solid var(--border)",
-                          borderRadius: 10, transition: "all .15s", alignItems: "flex-start",
+                          borderRadius: 6, transition: "all .15s", alignItems: "flex-start",
                           borderLeft: `3px solid ${meta.color}`,
                           cursor: "default",
                         }}

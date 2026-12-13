@@ -595,7 +595,7 @@ function VersionSelect({ value, onChange, options }: { value: string; onChange: 
       <div
         ref={triggerRef}
         onClick={openList}
-        className="form-select"
+        className="form-select version-select-trigger"
         style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', userSelect: 'none' }}
       >
         <span>{value}</span>
@@ -612,21 +612,12 @@ function VersionSelect({ value, onChange, options }: { value: string; onChange: 
 // ── Reusable section card ────────────────────────────────────────
 function Section({ title, icon, children, grow }: { title: string; icon: React.ReactNode; children: React.ReactNode; grow?: boolean }) {
   return (
-    <div style={{
-      background: "var(--bg-surface)", border: "1px solid var(--border)",
-      borderRadius: 12, overflow: "hidden",
-      display: "flex", flexDirection: "column",
-      ...(grow ? { flex: 1 } : {}),
-    }}>
-      <div style={{
-        padding: "13px 18px", borderBottom: "1px solid var(--border)",
-        display: "flex", alignItems: "center", gap: 8,
-        fontSize: 13, fontWeight: 700, flexShrink: 0,
-      }}>
-        <span style={{ color: "var(--accent)", display: "flex" }}>{icon}</span>
+    <div className={`panel${grow ? " panel--grow" : ""}`}>
+      <div className="panel__head">
+        {icon}
         {title}
       </div>
-      <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", flex: 1 }}>{children}</div>
+      <div className="panel__body">{children}</div>
     </div>
   );
 }
@@ -634,15 +625,12 @@ function Section({ title, icon, children, grow }: { title: string; icon: React.R
 // ── Row inside section ───────────────────────────────────────────
 function Row({ label, sub, children }: { label: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 16,
-      padding: "10px 0", borderBottom: "1px solid var(--border)",
-    }}>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 600 }}>{label}</div>
-        {sub && <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 2 }}>{sub}</div>}
+    <div className="setting-row">
+      <div className="setting-row__label">
+        {label}
+        {sub && <div className="setting-row__sub">{sub}</div>}
       </div>
-      <div style={{ flexShrink: 0 }}>{children}</div>
+      <div className="setting-row__control">{children}</div>
     </div>
   );
 }
@@ -1636,138 +1624,75 @@ export default function InstanceEditPage() {
   ];
 
   return (
-    <div className="page active" id="pg-instance-edit" style={{ paddingBottom: 140 }}>
-
-      {/* ── Back button ── */}
-      <div className="detail-back" onClick={back} style={{ marginBottom: 16 }}>
-        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-          <polyline points="15 18 9 12 15 6" />
+    <div className="page edit-page" id="pg-instance-edit" style={{ paddingBottom: 32 }}>
+      <div className="project-back" onClick={back}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
         </svg>
         Back to {instEditFromPage === "home" ? "Home" : "Instances"}
       </div>
 
-      {/* ── Instance header card ── */}
-      <div style={{
-        display: "flex", alignItems: "center", gap: 18, marginBottom: 20,
-        background: "var(--bg-surface)", border: "1px solid var(--border)",
-        borderRadius: 14, padding: "18px 22px",
-        position: "relative", overflow: "hidden",
-      }}>
-        {/* Accent glow */}
-        <div style={{
-          position: "absolute", inset: 0, pointerEvents: "none",
-          background: `linear-gradient(120deg, ${form.color || inst.color}10 0%, transparent 60%)`,
-        }} />
-        {/* Icon */}
-        <div style={{
-          width: 60, height: 60, borderRadius: 14, flexShrink: 0, zIndex: 1,
-          background: form.iconBg || inst.iconBg, border: `2px solid ${form.color || inst.color}40`,
-          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30,
-          overflow: "hidden",
-        }}>
+      {/* ── Header ── */}
+      <div className="edit-header">
+        <div className="edit-header__icon" style={{ background: form.iconBg || inst.iconBg }}>
           {form.iconUrl ? (
-            <img 
-              src={form.iconUrl} 
-              alt={form.name || inst.name}
-              style={{ 
-                width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 
-              }}
-              onError={(e) => {
-                // Fallback to default icon if image fails to load
-                const target = e.currentTarget;
-                target.style.display = "none";
-                const fallback = document.createElement("div");
-                fallback.style.cssText = `
-                  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-                  background: ${form.iconBg || inst.iconBg}; color: ${form.color || inst.color}; font-weight: 700; font-size: 24px;
-                  border-radius: 12px;
-                `;
-                fallback.textContent = (form.name || inst.name).charAt(0).toUpperCase();
-                target.parentElement?.appendChild(fallback);
-              }}
-            />
+            <img src={form.iconUrl} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />
           ) : (
-            <div style={{
-              width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center",
-              background: form.iconBg || inst.iconBg, color: form.color || inst.color, fontWeight: 700, fontSize: 24,
-              borderRadius: 12,
-            }}>
-              {(form.name || inst.name).charAt(0).toUpperCase()}
-            </div>
+            <span style={{ color: form.color || inst.color }}>{(form.name || inst.name).charAt(0).toUpperCase()}</span>
           )}
         </div>
-        {/* Info */}
-        <div style={{ flex: 1, zIndex: 1 }}>
-          <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 4 }}>{inst.name}</div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {[inst.version, inst.loader, `${inst.installedMods.length} mods`, `${((inst.ram ?? 4096) / 1024).toFixed(0)}GB RAM`].map((v) => (
-              <span key={v} style={{
-                fontSize: 11, fontWeight: 600, padding: "2px 8px",
-                background: "var(--bg-overlay)", border: "1px solid var(--border)",
-                borderRadius: 6, color: "var(--text-secondary)",
-                fontFamily: "'JetBrains Mono',monospace",
-              }}>{v}</span>
-            ))}
+
+        <div className="edit-header__body">
+          <div className="edit-header__name">{inst.name}</div>
+          <div className="edit-header__meta">
+            <span>{inst.version}</span>
+            <span>{inst.loader}</span>
+            <span>{tabMods.length} mods</span>
+            <span>{((inst.ram ?? 4096) / 1024).toFixed(0)} GB RAM</span>
           </div>
         </div>
-        {/* Actions */}
-        <div style={{ display: "flex", gap: 8, zIndex: 1 }}>
-          <button className="btn btn-ghost" onClick={back}>Cancel</button>
-          <button className="btn btn-ghost" onClick={save}>Save</button>
-          <button className="btn btn-primary" onClick={() => toast(`Launching ${inst.name}…`, "info")}>
-            <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            Play
-          </button>
+
+        <div className="edit-header__actions">
+          <button type="button" className="btn btn-ghost" onClick={back}>Cancel</button>
+          <button type="button" className="btn btn-primary" onClick={save}>Save</button>
         </div>
       </div>
 
       {/* ── Tabs ── */}
-      <div style={{
-        display: "flex", gap: 2, marginBottom: 20,
-        borderBottom: "1px solid var(--border)",
-      }}>
+      <div className="edit-tabs">
         {TABS.map(([id, label]) => (
-          <div
+          <button
             key={id}
+            type="button"
+            className={`edit-tab${tab === id ? " active" : ""}`}
             onClick={() => setTab(id as any)}
-            style={{
-              padding: "8px 14px", fontSize: 12.5, fontWeight: 600, cursor: "pointer",
-              borderBottom: `2px solid ${tab === id ? "var(--accent)" : "transparent"}`,
-              color: tab === id ? "var(--accent)" : "var(--text-secondary)",
-              marginBottom: -1, transition: "all .15s", whiteSpace: "nowrap",
-            }}
           >
             {label}
-          </div>
+          </button>
         ))}
       </div>
 
-      {/* ══════════════════════════════════════════
-          GENERAL TAB
-      ══════════════════════════════════════════ */}
+      {/* ══════════════ GENERAL ══════════════ */}
       {tab === "general" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 20, alignItems: "stretch" }}>
-          
-          {/* Left Column: Identity & Loader */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="edit-columns">
+          <div className="edit-stack">
             <Section title="Identity" icon={
-              <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx={12} cy={7} r={4}/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx={12} cy={7} r={4} />
               </svg>
             }>
-              {/* Name + Version row */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+              <div className="field-grid" style={{ marginBottom: 12 }}>
                 <div>
-                  <label className="form-label">Instance Name</label>
+                  <label className="field-label">Instance name</label>
                   <input
                     className="form-input"
                     value={form.name ?? ""}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="My Modpack"
+                    placeholder="My modpack"
                   />
                 </div>
                 <div>
-                  <label className="form-label">Minecraft Version</label>
+                  <label className="field-label">Minecraft version</label>
                   <VersionSelect
                     value={form.version ?? ""}
                     onChange={(v) => handleVersionOrLoaderChange({ version: v })}
@@ -1776,523 +1701,309 @@ export default function InstanceEditPage() {
                 </div>
               </div>
 
-              {/* Icon picker */}
-              <label className="form-label">Icon</label>
-              
-              {/* Simple upload button */}
-              <div style={{ marginBottom: 12 }}>
+              <label className="field-label">Icon</label>
+              <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={(e) => {
-                    console.log("File input change");
                     const file = e.target.files?.[0];
-                    if (file) {
-                      console.log("Selected file:", file.name);
-                      handleIconFile(file);
-                    }
-                    e.target.value = '';
+                    if (file) handleIconFile(file);
+                    e.target.value = "";
                   }}
                   style={{ display: "none" }}
                   id="icon-upload"
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    console.log("Click to upload");
-                    const input = document.getElementById("icon-upload") as HTMLInputElement;
-                    if (input) {
-                      input.click();
-                    }
-                  }}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 8,
-                    padding: "8px 12px", borderRadius: 8, cursor: "pointer",
-                    border: "1px solid var(--border)", background: "var(--bg-raised)",
-                    fontSize: 12, fontWeight: 600, color: "var(--text-secondary)",
-                    transition: "all .15s",
-                  }}
-                >
-                  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <rect x={3} y={3} width={18} height={18} rx={2} ry={2}/>
-                    <circle cx={8.5} cy={8.5} r={1.5}/>
-                    <polyline points="21 15 16 10 5 21"/>
+                <button type="button" className="upload-btn" onClick={() => (document.getElementById("icon-upload") as HTMLInputElement | null)?.click()}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                    <rect x={3} y={3} width={18} height={18} rx={2} /><circle cx={8.5} cy={8.5} r={1.5} /><polyline points="21 15 16 10 5 21" />
                   </svg>
-                  Upload Icon
+                  Upload
                 </button>
-              </div>
-
-              {/* Drag & Drop area */}
-              <div 
-                ref={dropZoneRef}
-                className="icon-drop-zone"
-                onDragEnter={(e) => { 
-                  console.log("DragEnter");
-                  e.preventDefault(); 
-                  e.stopPropagation(); 
-                  setIsDragOverIcon(true); 
-                }}
-                onDragOver={(e) => { 
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "move";
-                }}
-                onDragLeave={(e) => {
-                  console.log("DragLeave", e.relatedTarget);
-                  // Проверяем, что мышь покинула именно эту зону, а не перешла на дочерний элемент
-                  const related = e.relatedTarget as Node | null;
-                  if (!related || !e.currentTarget.contains(related)) {
-                    setIsDragOverIcon(false);
-                  }
-                }}
-                onDrop={(e) => {
-                  console.log("Drop event");
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIsDragOverIcon(false);
-                  const file = e.dataTransfer.files[0];
-                  console.log("Dropped file:", file);
-                  if (file) {
-                    handleIconFile(file);
-                  }
-                }}
-                style={{
-                  border: `2px dashed ${isDragOverIcon ? "var(--accent)" : "var(--border)"}`,
-                  borderRadius: 12,
-                  padding: 20,
-                  textAlign: "center",
-                  background: isDragOverIcon ? "color-mix(in srgb,var(--accent) 8%,transparent)" : "var(--bg-raised)",
-                  transition: "all .2s",
-                  marginBottom: 12,
-                  minHeight: 80,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "copy",
-                }}
-              >
-                <div style={{ 
-                  fontSize: 13, 
-                  color: isDragOverIcon ? "var(--accent)" : "var(--text-muted)",
-                  pointerEvents: "none"
-                }}>
-                  {isDragOverIcon
-                    ? "Drop image here"
-                    : <span>Drag & drop or <kbd style={{ fontSize: 11, background: "var(--bg-overlay)", border: "1px solid var(--border)", borderRadius: 4, padding: "1px 5px", fontFamily: "'JetBrains Mono',monospace" }}>Ctrl+V</kbd> to paste</span>
-                  }
-                </div>
-              </div>
-
-              {/* Remove icon button (only shown when custom icon exists) */}
-              {form.iconUrl && form.icon === "custom" && (
-                <div style={{ marginBottom: 14 }}>
+                {form.iconUrl && form.icon === "custom" && (
                   <button
                     type="button"
+                    className="upload-btn"
                     onClick={() => setForm((f) => ({ ...f, iconUrl: undefined, icon: undefined }))}
-                    style={{
-                      padding: "6px 12px", fontSize: 12, borderRadius: 6,
-                      border: "1px solid var(--border)", background: "var(--bg-raised)",
-                      color: "var(--text-muted)", cursor: "pointer", transition: "all .15s",
-                      display: "flex", alignItems: "center", gap: 6,
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLElement).style.color = "var(--red)";
-                      (e.currentTarget as HTMLElement).style.borderColor = "var(--red)";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
-                      (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";
-                    }}
                   >
-                    <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                      <polyline points="3 6 5 6 21 6"/>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
-                    Remove Custom Icon
+                    Remove
                   </button>
-                </div>
-              )}
-
-              {/* Media upload (separate from avatar/icon) */}
-              <label className="form-label">Media</label>
-
-              <div style={{ marginBottom: 12 }}>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleMediaIconFile(file);
-                    e.currentTarget.value = "";
-                  }}
-                  style={{ display: "none" }}
-                  id="media-icon-upload"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const input = document.getElementById("media-icon-upload") as HTMLInputElement | null;
-                    input?.click();
-                  }}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 8,
-                    padding: "8px 12px", borderRadius: 8, cursor: "pointer",
-                    border: "1px solid var(--border)", background: "var(--bg-raised)",
-                    fontSize: 12, fontWeight: 600, color: "var(--text-secondary)",
-                    transition: "all .15s",
-                  }}
-                >
-                  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <rect x={3} y={3} width={18} height={18} rx={2} ry={2}/>
-                    <circle cx={8.5} cy={8.5} r={1.5}/>
-                    <polyline points="21 15 16 10 5 21"/>
-                  </svg>
-                  Upload Media
-                </button>
+                )}
               </div>
 
               <div
-                ref={mediaDropZoneRef}
-                className="icon-drop-zone"
-                onDragEnter={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIsDragOverIcon(false);
-                  setIsDragOverMediaIcon(true);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  e.dataTransfer.dropEffect = "copy";
-                }}
+                ref={dropZoneRef}
+                className={`drop-zone${isDragOverIcon ? " is-over" : ""}`}
+                onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragOverIcon(true); }}
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
                 onDragLeave={(e) => {
                   const related = e.relatedTarget as Node | null;
-                  if (!related || !e.currentTarget.contains(related)) setIsDragOverMediaIcon(false);
+                  if (!related || !e.currentTarget.contains(related)) setIsDragOverIcon(false);
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setIsDragOverMediaIcon(false);
+                  setIsDragOverIcon(false);
                   const file = e.dataTransfer.files[0];
-                  if (file) handleMediaIconFile(file);
-                }}
-                style={{
-                  border: `2px dashed ${isDragOverMediaIcon ? "var(--accent)" : "var(--border)"}`,
-                  borderRadius: 12,
-                  padding: 20,
-                  textAlign: "center",
-                  background: isDragOverMediaIcon ? "color-mix(in srgb,var(--accent) 8%,transparent)" : "var(--bg-raised)",
-                  transition: "all .2s",
-                  marginBottom: 12,
-                  minHeight: 80,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "copy",
+                  if (file) handleIconFile(file);
                 }}
               >
-                <div style={{ fontSize: 13, color: isDragOverMediaIcon ? "var(--accent)" : "var(--text-muted)", pointerEvents: "none" }}>
-                  {isDragOverMediaIcon
-                    ? "Drop media image here"
-                    : (
-                      <span>
-                        Drag & drop or{" "}
-                        <kbd style={{ fontSize: 11, background: "var(--bg-overlay)", border: "1px solid var(--border)", borderRadius: 4, padding: "1px 5px", fontFamily: "'JetBrains Mono',monospace" }}>
-                          Ctrl+V
-                        </kbd>{" "}
-                        to paste
-                      </span>
-                    )}
+                {isDragOverIcon ? "Drop image here" : <span>Drag &amp; drop or <kbd>Ctrl+V</kbd> to paste</span>}
+              </div>
+
+              <div>
+                <label className="field-label" style={{ marginTop: 12 }}>Media image</label>
+                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleMediaIconFile(file);
+                      e.currentTarget.value = "";
+                    }}
+                    style={{ display: "none" }}
+                    id="media-icon-upload"
+                  />
+                  <button type="button" className="upload-btn" onClick={() => (document.getElementById("media-icon-upload") as HTMLInputElement | null)?.click()}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                      <rect x={3} y={3} width={18} height={18} rx={2} /><circle cx={8.5} cy={8.5} r={1.5} /><polyline points="21 15 16 10 5 21" />
+                    </svg>
+                    Upload
+                  </button>
+                  {form.mediaIconUrl && (
+                    <button type="button" className="upload-btn" onClick={() => setForm((f) => ({ ...f, mediaIconUrl: undefined }))}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <div
+                  ref={mediaDropZoneRef}
+                  className={`drop-zone${isDragOverMediaIcon ? " is-over" : ""}`}
+                  onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragOverMediaIcon(true); }}
+                  onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy"; }}
+                  onDragLeave={(e) => {
+                    const related = e.relatedTarget as Node | null;
+                    if (!related || !e.currentTarget.contains(related)) setIsDragOverMediaIcon(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDragOverMediaIcon(false);
+                    const file = e.dataTransfer.files[0];
+                    if (file) handleMediaIconFile(file);
+                  }}
+                >
+                  {isDragOverMediaIcon ? "Drop image here" : <span>Drag &amp; drop or <kbd>Ctrl+V</kbd> to paste</span>}
                 </div>
               </div>
 
-              {form.mediaIconUrl && (
-                <div style={{ marginBottom: 14 }}>
-                  <button
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, mediaIconUrl: undefined }))}
-                    style={{
-                      padding: "6px 12px", fontSize: 12, borderRadius: 6,
-                      border: "1px solid var(--border)", background: "var(--bg-raised)",
-                      color: "var(--text-muted)", cursor: "pointer", transition: "all .15s",
-                      display: "flex", alignItems: "center", gap: 6,
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLElement).style.color = "var(--red)";
-                      (e.currentTarget as HTMLElement).style.borderColor = "var(--red)";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
-                      (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";
-                    }}
-                  >
-                    <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                      <polyline points="3 6 5 6 21 6"/>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
-                    Remove Media
-                  </button>
-                </div>
-              )}
-
-              {/* Colour picker */}
-              <label className="form-label">Colour</label>
-              <ColourPicker
-                value={form.color ?? "#1bd96a"}
-                onChange={(c) => setForm((f) => ({ ...f, color: c, iconBg: c + "18" }))}
-                presets={COLORS}
-              />
+              <div>
+                <label className="field-label" style={{ marginTop: 4 }}>Colour</label>
+                <ColourPicker
+                  value={form.color ?? "#4f9a52"}
+                  onChange={(c) => setForm((f) => ({ ...f, color: c, iconBg: c + "18" }))}
+                  presets={COLORS}
+                />
+              </div>
             </Section>
 
             <Section grow title="Loader" icon={
-              <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
               </svg>
             }>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 8 }}>
-                {LOADERS.map((l) => {
-                  const active = form.loader === l.id;
-                    return (
-                      <div
-                        key={l.id}
-                        onClick={() => handleVersionOrLoaderChange({ loader: l.id })}
-                        style={{
-                          padding: "12px 8px", borderRadius: 10, cursor: "pointer",
-                          textAlign: "center", transition: "all .15s",
-                        border: `1px solid ${active ? l.color + "60" : "var(--border)"}`,
-                        background: active ? l.color + "18" : "var(--bg-raised)",
-                      }}
-                    >
-                      <div style={{
-                        fontSize: 11.5, fontWeight: 700,
-                        color: active ? l.color : "var(--text-secondary)",
-                      }}>
-                        {l.id}
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="loader-grid">
+                {LOADERS.map((l) => (
+                  <div
+                    key={l.id}
+                    className={`loader-option${form.loader === l.id ? " active" : ""}`}
+                    onClick={() => handleVersionOrLoaderChange({ loader: l.id })}
+                  >
+                    {l.id}
+                  </div>
+                ))}
               </div>
             </Section>
           </div>
 
-          {/* Right Column: Tags & Notes */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="edit-stack">
             <Section title="Tags" icon={
-              <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1={7} y1={7} x2={7.01} y2={7}/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z" /><circle cx={7} cy={7} r={0.8} />
               </svg>
             }>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div className="project-chips">
                 {TAGS_OPT.map((t) => {
                   const on = (form.tags ?? []).includes(t);
                   return (
-                    <div
+                    <span
                       key={t}
                       className={`fp-chip${on ? " on" : ""}`}
                       onClick={() => {
-                        const tags = on
-                          ? (form.tags ?? []).filter((x) => x !== t)
-                          : [...(form.tags ?? []), t];
+                        const tags = on ? (form.tags ?? []).filter((x) => x !== t) : [...(form.tags ?? []), t];
                         setForm((f) => ({ ...f, tags }));
                       }}
                     >
                       {t}
-                    </div>
+                    </span>
                   );
                 })}
               </div>
             </Section>
 
             <Section grow title="Notes" icon={
-              <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><polyline points="14 2 14 8 20 8" />
               </svg>
             }>
               <textarea
                 className="form-input"
-                rows={3}
+                rows={5}
                 placeholder="Notes about this instance…"
                 value={form.notes ?? ""}
                 onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-                style={{ resize: "none", flex: 1, minHeight: 80 }}
+                style={{ resize: "none", flex: 1, minHeight: 90 }}
               />
             </Section>
           </div>
 
-          {/* Third Column: Network & Launch */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="edit-stack">
             <Section title="Network" icon={
-              <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <rect x={2} y={2} width={20} height={8} rx={2}/><rect x={2} y={14} width={20} height={8} rx={2}/>
-                <line x1={6} y1={6} x2={6.01} y2={6}/><line x1={6} y1={18} x2={6.01} y2={18}/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <rect x={2} y={2} width={20} height={8} rx={2} /><rect x={2} y={14} width={20} height={8} rx={2} />
               </svg>
             }>
-              <Row label="Auto-connect Server" sub="Join this server on launch">
-                <input className="form-input" style={{ width: 180 }} placeholder="play.example.com:25565"
+              <Row label="Auto-connect server" sub="Join this server on launch">
+                <input
+                  className="form-input"
+                  style={{ width: 170 }}
+                  placeholder="play.example.com"
                   value={(form as any).serverAddress ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, serverAddress: e.target.value } as any))}
                 />
               </Row>
-              <Row label="Demo Mode" sub="Run instance in demo mode">
+              <Row label="Demo mode" sub="Run in demo mode">
                 <div
+                  className={`switch${(form as any).demoMode ? " on" : ""}`}
                   onClick={() => setForm((f) => ({ ...f, demoMode: !(f as any).demoMode } as any))}
-                  style={{ width: 38, height: 22, borderRadius: 11, cursor: "pointer", transition: "background .2s", background: (form as any).demoMode ? "var(--accent)" : "var(--bg-overlay)", border: "1px solid var(--border)", position: "relative" }}
-                >
-                  <div style={{ position: "absolute", top: 2, left: (form as any).demoMode ? 18 : 2, width: 16, height: 16, borderRadius: "50%", background: "#fff", transition: "left .2s", boxShadow: "0 1px 3px rgba(0,0,0,.3)" }}/>
-                </div>
+                />
               </Row>
             </Section>
 
             <Section grow title="Launch" icon={
-              <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <polygon points="5 3 19 12 5 21 5 3"/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3" />
               </svg>
             }>
-              <Row label="Pre-launch Command" sub="Runs before Minecraft starts">
-                <input className="form-input" style={{ width: 180 }} placeholder="echo starting…"
+              <Row label="Pre-launch command" sub="Runs before Minecraft starts">
+                <input
+                  className="form-input"
+                  style={{ width: 170 }}
+                  placeholder="echo starting…"
                   value={(form as any).preLaunchCmd ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, preLaunchCmd: e.target.value } as any))}
                 />
               </Row>
-              <Row label="Post-exit Command" sub="Runs after Minecraft closes">
-                <input className="form-input" style={{ width: 180 }} placeholder="echo done"
+              <Row label="Post-exit command" sub="Runs after Minecraft closes">
+                <input
+                  className="form-input"
+                  style={{ width: 170 }}
+                  placeholder="echo done"
                   value={(form as any).postExitCmd ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, postExitCmd: e.target.value } as any))}
                 />
               </Row>
-              <Row label="Close Launcher on Launch" sub="Hide launcher while playing">
+              <Row label="Close launcher on launch" sub="Hide it while playing">
                 <div
+                  className={`switch${(form as any).closeLauncher ? " on" : ""}`}
                   onClick={() => setForm((f) => ({ ...f, closeLauncher: !(f as any).closeLauncher } as any))}
-                  style={{ width: 38, height: 22, borderRadius: 11, cursor: "pointer", transition: "background .2s", background: (form as any).closeLauncher ? "var(--accent)" : "var(--bg-overlay)", border: "1px solid var(--border)", position: "relative" }}
-                >
-                  <div style={{ position: "absolute", top: 2, left: (form as any).closeLauncher ? 18 : 2, width: 16, height: 16, borderRadius: "50%", background: "#fff", transition: "left .2s", boxShadow: "0 1px 3px rgba(0,0,0,.3)" }}/>
-                </div>
+                />
               </Row>
-              <Row label="Reopen on Exit" sub="Restore launcher when game closes">
+              <Row label="Reopen on exit" sub="Restore it when the game closes">
                 <div
+                  className={`switch${(form as any).reopenOnExit ? " on" : ""}`}
                   onClick={() => setForm((f) => ({ ...f, reopenOnExit: !(f as any).reopenOnExit } as any))}
-                  style={{ width: 38, height: 22, borderRadius: 11, cursor: "pointer", transition: "background .2s", background: (form as any).reopenOnExit ? "var(--accent)" : "var(--bg-overlay)", border: "1px solid var(--border)", position: "relative" }}
-                >
-                  <div style={{ position: "absolute", top: 2, left: (form as any).reopenOnExit ? 18 : 2, width: 16, height: 16, borderRadius: "50%", background: "#fff", transition: "left .2s", boxShadow: "0 1px 3px rgba(0,0,0,.3)" }}/>
-                </div>
+                />
               </Row>
             </Section>
           </div>
 
-          {/* Save buttons spanning both columns */}
-          <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8 }}>
-            <button className="btn btn-primary" onClick={save}>Save Changes</button>
-            <button className="btn btn-ghost" onClick={back}>Cancel</button>
-            <button 
-              className="btn btn-ghost" 
+          <div className="edit-save-row" style={{ gridColumn: "1 / -1", display: "flex", gap: 8 }}>
+            <button className="btn btn-primary" onClick={save} type="button">Save changes</button>
+            <button className="btn btn-ghost" onClick={back} type="button">Cancel</button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              style={{ marginLeft: "auto" }}
               onClick={async () => {
                 try {
-                  const { invoke } = await import('@tauri-apps/api/core');
-                  await invoke('open_instance_folder', {
+                  const { invoke } = await import("@tauri-apps/api/core");
+                  await invoke("open_instance_folder", {
                     instanceId: inst.id.toString(),
                     instanceName: inst.name,
-                    buildPath: inst.buildPath || gameDir || null
+                    buildPath: inst.buildPath || gameDir || null,
                   });
                 } catch (err) {
-                  console.error('Failed to open build folder:', err);
-                  toast('Failed to open folder', 'warn');
+                  console.error("Failed to open build folder:", err);
+                  toast("Failed to open folder", "warn");
                 }
               }}
-              style={{ marginLeft: 'auto' }}
             >
-              Open Build Folder
+              Open folder
             </button>
           </div>
         </div>
       )}
 
-      {/* ══════════════════════════════════════════
-          MODS / RP / SHADERS TABS
-      ══════════════════════════════════════════ */}
+      {/* ══════════════ MODS / RP / SHADERS ══════════════ */}
       {(tab === "mods" || tab === "rp" || tab === "shaders") && (
         <div>
-          {/* Заголовок с поиском (как на странице модов) */}
-          <div className="section-header" style={{ marginBottom: 14 }}>
-            <h3 className="section-title">
-              {tab === "rp" ? "Resource Packs" : tab === "shaders" ? "Shaders" : "Mods"}{" "}
-              <span className="count-badge">
-                {curMods.length}
-              </span>
+          <div className="edit-section-head">
+            <h3 style={{ textTransform: "capitalize" }}>
+              {tab === "rp" ? "Resource packs" : tab === "shaders" ? "Shaders" : "Mods"}
+              <span className="muted" style={{ fontWeight: 400, marginLeft: 6 }}>{curMods.length}</span>
             </h3>
             <div style={{ flex: 1 }} />
-            <div style={{ display: "flex", gap: 8 }}>
-              <div className="search-box" style={{ width: 220 }}>
-                <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <circle cx={11} cy={11} r={8} />
-                  <path d="m21 21-4.35-4.35" />
-                </svg>
-                <input
-                  placeholder={`Search ${curLabel}…`}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{
-                    background: "none", border: "none", outline: "none",
-                    color: "var(--text-primary)", fontFamily: "'Outfit',sans-serif",
-                    fontSize: 13.5, width: "100%",
-                  }}
-                />
-              </div>
+            <div className="search-box" style={{ width: 220 }}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                <circle cx={7} cy={7} r={4.5} /><path d="m10.5 10.5 3 3" strokeLinecap="round" />
+              </svg>
+              <input
+                placeholder={`Search ${curLabel}…`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
           </div>
 
           {curMods.length === 0 ? (
-            <div style={{
-              display: "flex", flexDirection: "column",
-              background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 12,
-              overflow: "hidden",
-            }}>
-              {/* Empty state body */}
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "60px 20px" }}>
-                
-                
-                <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6, color: "var(--text-primary)" }}>
-                  {searchQuery || filterState.loaders.length > 0
-                    ? `No ${curLabel} found` 
-                    : `No ${curLabel} installed`}
-                </div>
-                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                  {searchQuery || filterState.loaders.length > 0
-                    ? "Try adjusting your search or filters"
-                    : `Browse the ${curLabel} library to find something.`}
-                </div>
+            <div className="edit-empty">
+              <div className="edit-empty__title">
+                {searchQuery || filterState.loaders.length > 0 ? `No ${curLabel} found` : `No ${curLabel} installed`}
               </div>
-              {/* Full-width button at bottom */}
+              <div className="edit-empty__sub">
+                {searchQuery || filterState.loaders.length > 0
+                  ? "Try adjusting your search or filters."
+                  : `Browse the ${curLabel} library to find something.`}
+              </div>
               <button
-                className="btn btn-primary"
+                className="btn btn-ghost"
+                style={{ marginTop: 12 }}
+                type="button"
                 onClick={() => setPage(tab === "rp" ? "resourcepacks" : tab === "shaders" ? "shaders" : "mods")}
-                style={{
-                  width: "100%", borderRadius: 0, borderBottomLeftRadius: 12, borderBottomRightRadius: 12,
-                  padding: "14px 0", fontSize: 13, fontWeight: 700,
-                  borderTop: "1px solid var(--border)",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-                }}
               >
-                <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                  <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-                </svg>
                 Browse {curLabel}
               </button>
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {/* Header row */}
-              <div style={{
-                display: "flex", alignItems: "center", gap: 10,
-                padding: "0 10px 8px", borderBottom: "1px solid var(--border)",
-                fontSize: 11, fontWeight: 700, textTransform: "uppercase",
-                letterSpacing: ".08em", color: "var(--text-muted)",
-              }}>
-                <div style={{ width: 20 }} />
-                <div style={{ width: 32 }} />
-                <div style={{ flex: 1 }}>Name</div>
-                <div style={{ width: 120 }}>Loader · Version</div>
-                <div style={{ width: 24 }} />
+            <div className="edit-list">
+              <div className="edit-list__head">
+                <div className="col-handle" />
+                <div className="col-icon" />
+                <div className="col-name">Name</div>
+                <div className="col-meta">Loader · Version</div>
+                <div className="col-actions" />
               </div>
 
               {curMods.map((mod) => (
@@ -2302,41 +2013,25 @@ export default function InstanceEditPage() {
                     if (el) cardRefs.current.set(mod.id, el);
                     else cardRefs.current.delete(mod.id);
                   }}
-                  onMouseEnter={() => !dragSrcId && setHoveredMod(mod.id)}
-                  onMouseLeave={() => setHoveredMod(null)}
+                  className={`edit-mod${dragSrcId === mod.id ? " is-dragging" : ""}${dragOver === mod.id ? " is-over" : ""}`}
                   onClick={() => {
                     if (!dragSrcId) {
-                      openModDetail({ 
-                        id: mod.id, 
-                        name: mod.name, 
-                        desc: mod.desc, 
+                      openModDetail({
+                        id: mod.id,
+                        name: mod.name,
+                        desc: mod.desc,
                         iconUrl: mod.iconUrl,
                         loaders: mod.loader ? [mod.loader] : [],
                         ver: mod.ver,
                         dl: mod.dl,
                         r: mod.r,
-                        type: mod.type || (tab === "rp" ? "resourcepack" : tab === "shaders" ? "shader" : "mod")
+                        type: mod.type || (tab === "rp" ? "resourcepack" : tab === "shaders" ? "shader" : "mod"),
                       }, "instance-edit");
                     }
                   }}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 10,
-                    padding: "8px 10px", borderRadius: 10, cursor: dragSrcId ? "default" : "pointer",
-                    background: dragOver === mod.id ? "color-mix(in srgb,var(--accent) 8%,var(--bg-raised))" : hoveredMod === mod.id && !dragSrcId ? "color-mix(in srgb,var(--accent) 4%,var(--bg-raised))" : "var(--bg-raised)",
-                    border: `1px solid ${dragSrcId === mod.id ? "var(--border-light)" : dragOver === mod.id ? "var(--accent)" : hoveredMod === mod.id && !dragSrcId ? "var(--border-light)" : "var(--border)"}`,
-                    opacity: dragSrcId === mod.id ? 0.4 : 1,
-                    transition: "background .12s, border-color .12s, opacity .12s",
-                  }}
                 >
-                  {/* Drag handle — global pointermove hit-testing */}
                   <div
-                    style={{
-                      width: 20, height: 28, display: "flex", flexDirection: "column",
-                      alignItems: "center", justifyContent: "center", gap: 3,
-                      cursor: dragSrcId === mod.id ? "grabbing" : "grab",
-                      flexShrink: 0, opacity: dragSrcId === mod.id ? 0.6 : 0.35,
-                      touchAction: "none", userSelect: "none",
-                    }}
+                    className="edit-mod__handle"
                     onClick={(e) => e.stopPropagation()}
                     onPointerDown={(e) => {
                       e.stopPropagation();
@@ -2344,176 +2039,97 @@ export default function InstanceEditPage() {
                       setDragSrcId(mod.id);
 
                       function onMove(ev: PointerEvent) {
-                        // Hit-test every card to find which one is under cursor
                         let found: string | null = null;
                         cardRefs.current.forEach((el, id) => {
                           if (id === dragSrcIdRef.current) return;
                           const r = el.getBoundingClientRect();
-                          if (ev.clientX >= r.left && ev.clientX <= r.right &&
-                              ev.clientY >= r.top  && ev.clientY <= r.bottom) {
-                            found = id;
-                          }
+                          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) found = id;
                         });
                         setDragOver(found);
                       }
 
-                      function onUp(ev: PointerEvent) {
-                        document.removeEventListener('pointermove', onMove);
-                        document.removeEventListener('pointerup', onUp);
-                        // Read dragOver from ref-like approach via setDragOver callback
-                        setDragOver(prev => {
-                          if (prev && prev !== dragSrcIdRef.current) {
-                            handleDrop(prev);
-                          }
+                      function onUp() {
+                        document.removeEventListener("pointermove", onMove);
+                        document.removeEventListener("pointerup", onUp);
+                        setDragOver((prev) => {
+                          if (prev && prev !== dragSrcIdRef.current) handleDrop(prev);
                           return null;
                         });
                         dragSrcIdRef.current = null;
                         setDragSrcId(null);
                       }
 
-                      document.addEventListener('pointermove', onMove);
-                      document.addEventListener('pointerup', onUp);
+                      document.addEventListener("pointermove", onMove);
+                      document.addEventListener("pointerup", onUp);
                     }}
                   >
-                    {[0,1,2].map((i) => (
-                      <span key={i} style={{ display: "block", width: 12, height: 2, background: "var(--text-muted)", borderRadius: 1, pointerEvents: "none" }} />
-                    ))}
+                    {[0, 1, 2].map((i) => <span key={i} />)}
                   </div>
 
-                  {/* Icon */}
-                  <div style={{
-                    width: 32, height: 32, borderRadius: 8, flexShrink: 0,
-                    background: pal(mod.id) + "22", display: "flex",
-                    alignItems: "center", justifyContent: "center", overflow: "hidden",
-                  }}>
+                  <div className="edit-mod__icon" style={{ background: pal(mod.id) + "22" }}>
                     {mod.iconUrl
-                      ? <img src={mod.iconUrl} width={32} height={32} style={{ objectFit: "cover" }} onError={(e) => (e.currentTarget.style.display = "none")} />
-                      : <span style={{ fontSize: 14, fontWeight: 800, color: pal(mod.id), fontFamily: "'JetBrains Mono',monospace" }}>
-                          {mod.name.slice(0, 2).toUpperCase()}
-                        </span>}
+                      ? <img src={mod.iconUrl} alt="" onError={(e) => (e.currentTarget.style.display = "none")} />
+                      : <span style={{ color: pal(mod.id) }}>{mod.name.slice(0, 2).toUpperCase()}</span>}
                   </div>
 
-                  {/* Info */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {mod.name}
-                    </div>
-                    {mod.desc && (
-                      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {mod.desc}
-                      </div>
-                    )}
+                  <div className="edit-mod__info">
+                    <div className="edit-mod__name">{mod.name}</div>
+                    {mod.desc && <div className="edit-mod__sub">{mod.desc}</div>}
                   </div>
 
-                  {/* Meta */}
-                  <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
-                    {mod.loader && (
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4,
-                        background: "var(--bg-overlay)", color: "var(--text-muted)",
-                        border: "1px solid var(--border)", fontFamily: "'JetBrains Mono',monospace",
-                      }}>
-                        {mod.loader}
-                      </span>
-                    )}
-                    {mod.ver && (
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4,
-                        background: "var(--bg-overlay)", color: "var(--text-muted)",
-                        border: "1px solid var(--border)", fontFamily: "'JetBrains Mono',monospace",
-                      }}>
-                        {mod.ver}
-                      </span>
-                    )}
+                  <div className="edit-mod__meta">
+                    {mod.loader && <span className="project-chip">{mod.loader}</span>}
+                    {mod.ver && <span className="project-chip project-chip--mono">{mod.ver}</span>}
                   </div>
 
-                  {/* Show in folder */}
-                  {mod.filename && (
+                  <div className="edit-mod__actions">
+                    {mod.filename && (
+                      <button
+                        type="button"
+                        className="edit-mod__action"
+                        title="Show in folder"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            const { invoke } = await import("@tauri-apps/api/core");
+                            const filePath = await invoke<string>("get_mod_file_path", {
+                              instanceId: inst!.id.toString(),
+                              instanceName: inst!.name,
+                              modType: mod.type || "mod",
+                              filename: mod.filename,
+                              buildPath: inst!.buildPath || gameDir || null,
+                            });
+                            await invoke("reveal_file", { path: filePath });
+                          } catch (err) {
+                            toast(`Failed to open folder: ${err}`, "warn");
+                          }
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2Z" />
+                        </svg>
+                      </button>
+                    )}
                     <button
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        try {
-                          const { invoke } = await import('@tauri-apps/api/core');
-                          const filePath = await invoke<string>('get_mod_file_path', {
-                            instanceId: inst!.id.toString(),
-                            instanceName: inst!.name,
-                            modType: mod.type || 'mod',
-                            filename: mod.filename,
-                            buildPath: inst!.buildPath || gameDir || null
-                          });
-                          await invoke('reveal_file', { path: filePath });
-                        } catch (err) {
-                          console.error('Failed to reveal file:', err);
-                          toast(`Failed to open folder: ${err}`, "warn");
-                        }
-                      }}
-                      title="Show in folder"
-                      style={{
-                        width: 28, height: 28, borderRadius: 6, border: "none",
-                        background: "none", cursor: "pointer", flexShrink: 0,
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        color: "var(--text-muted)", transition: "all .15s",
-                      }}
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.color = "var(--accent)";
-                        (e.currentTarget as HTMLElement).style.background = "color-mix(in srgb,var(--accent) 12%,transparent)";
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
-                        (e.currentTarget as HTMLElement).style.background = "none";
-                      }}
+                      type="button"
+                      className="edit-mod__action edit-mod__action--danger"
+                      title="Remove"
+                      onClick={async (e) => { e.stopPropagation(); await removeMod(mod.id); }}
                     >
-                      <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                        <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                       </svg>
                     </button>
-                  )}
-
-                  {/* Delete */}
-                  <button
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      await removeMod(mod.id);
-                    }}
-                    title="Remove"
-                    style={{
-                      width: 28, height: 28, borderRadius: 6, border: "none",
-                      background: "none", cursor: "pointer", flexShrink: 0,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      color: "var(--text-muted)", transition: "all .15s",
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLElement).style.color = "var(--red)";
-                      (e.currentTarget as HTMLElement).style.background = "color-mix(in srgb,var(--red) 12%,transparent)";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
-                      (e.currentTarget as HTMLElement).style.background = "none";
-                    }}
-                  >
-                    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                      <polyline points="3 6 5 6 21 6"/>
-                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                      <path d="M10 11v6M14 11v6"/>
-                    </svg>
-                  </button>
+                  </div>
                 </div>
               ))}
-              
-              {/* Browse button at the bottom of the list */}
+
               <button
-                className="btn btn-primary"
+                className="btn btn-ghost"
+                style={{ marginTop: 12, alignSelf: "flex-start" }}
+                type="button"
                 onClick={() => setPage(tab === "rp" ? "resourcepacks" : tab === "shaders" ? "shaders" : "mods")}
-                style={{
-                  width: "100%", marginTop: 12,
-                  padding: "12px 0", fontSize: 13, fontWeight: 700,
-                  borderRadius: 10,
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-                }}
               >
-                <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                  <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-                </svg>
                 Browse {curLabel}
               </button>
             </div>
@@ -2521,103 +2137,70 @@ export default function InstanceEditPage() {
         </div>
       )}
 
-      {/* ══════════════════════════════════════════
-          JAVA TAB
-      ══════════════════════════════════════════ */}
+      {/* ══════════════ JAVA ══════════════ */}
       {tab === "java" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, alignItems: "stretch" }}>
-
-          {/* ── Left column ── */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-
-            {/* Build Location */}
-            <div style={{
-              background: "var(--bg-surface)", border: "1px solid var(--border)",
-              borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column",
-            }}>
-              <div style={{
-                padding: "13px 18px", borderBottom: "1px solid var(--border)",
-                display: "flex", alignItems: "center", gap: 8,
-                fontSize: 13, fontWeight: 700, flexShrink: 0,
-              }}>
-                <span style={{ color: "var(--accent)", display: "flex" }}>
-                  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-                  </svg>
-                </span>
-                Build Location
+        <div className="edit-columns edit-columns--2">
+          <div className="edit-stack">
+            <div className="panel">
+              <div className="panel__head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /><polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+                Build location
               </div>
-              <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", flex: 1 }}>
-                <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12 }}>
-                  Where mods, shaders, and resource packs are stored
-                </div>
-                <div style={{
-                  display: "flex", alignItems: "center", gap: 0,
-                  background: "var(--bg-raised)", border: "1px solid var(--border)",
-                  borderRadius: 9, overflow: "hidden", marginBottom: 10,
-                }}>
-                  <div style={{
-                    padding: "9px 10px", display: "flex", alignItems: "center",
-                    borderRight: "1px solid var(--border)", flexShrink: 0,
-                    color: "var(--text-muted)",
-                  }}>
-                    <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              <div className="panel__body">
+                <div className="panel__hint">Where mods, shaders and resource packs are stored.</div>
+                <div className="path-field">
+                  <div className="path-field__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z" />
                     </svg>
                   </div>
-                  <div style={{
-                    flex: 1, padding: "9px 10px",
-                    fontFamily: "'JetBrains Mono',monospace", fontSize: 11,
-                    color: form.buildPath ? "var(--text-primary)" : "var(--text-muted)",
-                    whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-                  }}>
+                  <div className={`path-field__value${form.buildPath ? "" : " is-empty"}`}>
                     {form.buildPath || "Default location"}
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: 6, marginTop: "auto" }}>
+                <div style={{ display: "flex", gap: 6 }}>
                   <button
-                    className="btn btn-ghost"
-                    style={{ flex: 1, fontSize: 12, padding: "7px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+                    className="btn btn-ghost btn-sm"
+                    type="button"
                     onClick={async () => {
                       try {
-                        const { open } = await import('@tauri-apps/plugin-dialog');
-                        const selected = await open({ directory: true, multiple: false, title: 'Select Build Folder' });
+                        const { open } = await import("@tauri-apps/plugin-dialog");
+                        const selected = await open({ directory: true, multiple: false, title: "Select build folder" });
                         if (selected) setForm((f) => ({ ...f, buildPath: selected as string }));
                       } catch (err) {
-                        console.error('Failed to open folder dialog:', err);
-                        toast('Failed to open folder selector', 'warn');
+                        console.error("Failed to open folder dialog:", err);
+                        toast("Failed to open folder selector", "warn");
                       }
                     }}
                   >
-                    <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-                    </svg>
                     Browse
                   </button>
                   {form.buildPath && (
                     <>
                       <button
-                        className="btn btn-ghost"
-                        style={{ fontSize: 12, padding: "7px 14px" }}
+                        className="btn btn-ghost btn-sm"
+                        type="button"
                         onClick={async () => {
                           try {
-                            const { invoke } = await import('@tauri-apps/api/core');
-                            await invoke('open_instance_folder', {
+                            const { invoke } = await import("@tauri-apps/api/core");
+                            await invoke("open_instance_folder", {
                               instanceId: inst.id.toString(),
                               instanceName: inst.name,
-                              buildPath: form.buildPath || gameDir || null
+                              buildPath: form.buildPath || gameDir || null,
                             });
                           } catch (err) {
-                            console.error('Failed to open build folder:', err);
-                            toast('Failed to open folder', 'warn');
+                            console.error("Failed to open build folder:", err);
+                            toast("Failed to open folder", "warn");
                           }
                         }}
                       >
                         Open
                       </button>
                       <button
-                        className="btn btn-ghost"
-                        style={{ fontSize: 12, padding: "7px 14px", color: "var(--red)", borderColor: "color-mix(in srgb,var(--red) 30%,transparent)" }}
+                        className="btn btn-ghost btn-sm"
+                        type="button"
                         onClick={() => setForm((f) => ({ ...f, buildPath: undefined }))}
                       >
                         Clear
@@ -2628,505 +2211,299 @@ export default function InstanceEditPage() {
               </div>
             </div>
 
-            {/* Window / Resolution */}
-            <div style={{
-              background: "var(--bg-surface)", border: "1px solid var(--border)",
-              borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column", flex: 1,
-            }}>
-              <div style={{
-                padding: "13px 18px", borderBottom: "1px solid var(--border)",
-                display: "flex", alignItems: "center", gap: 8,
-                fontSize: 13, fontWeight: 700, flexShrink: 0,
-              }}>
-                <span style={{ color: "var(--accent)", display: "flex" }}>
-                  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <rect x={2} y={3} width={20} height={14} rx={2}/><line x1={8} y1={21} x2={16} y2={21}/><line x1={12} y1={17} x2={12} y2={21}/>
-                  </svg>
-                </span>
+            <div className="panel panel--grow">
+              <div className="panel__head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <rect x={2} y={3} width={20} height={14} rx={2} /><path d="M8 21h8M12 17v4" />
+                </svg>
                 Window
               </div>
-              <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", flex: 1 }}>
-                <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 14 }}>Window size on launch</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+              <div className="panel__body">
+                <div className="panel__hint">Window size on launch.</div>
+                <div className="resolution-row">
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 5 }}>Width</div>
+                    <label className="field-label">Width</label>
                     <input
                       className="form-input"
                       type="number"
-                      style={{ width: "100%", fontFamily: "'JetBrains Mono',monospace", fontSize: 13, textAlign: "center" }}
                       value={form.resW ?? 1280}
                       onChange={(e) => setForm((f) => ({ ...f, resW: +e.target.value }))}
                     />
                   </div>
-                  <div style={{ paddingTop: 20, color: "var(--text-muted)", fontSize: 16, fontWeight: 300 }}>×</div>
+                  <div className="resolution-times">×</div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 5 }}>Height</div>
+                    <label className="field-label">Height</label>
                     <input
                       className="form-input"
                       type="number"
-                      style={{ width: "100%", fontFamily: "'JetBrains Mono',monospace", fontSize: 13, textAlign: "center" }}
                       value={form.resH ?? 720}
                       onChange={(e) => setForm((f) => ({ ...f, resH: +e.target.value }))}
                     />
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 0 }}>
+                <div className="res-presets">
                   {([["1280", "720"], ["1920", "1080"], ["2560", "1440"]] as const).map(([w, h]) => {
                     const active = String(form.resW ?? 1280) === w && String(form.resH ?? 720) === h;
                     return (
                       <button
                         key={w}
+                        type="button"
+                        className={`res-preset${active ? " active" : ""}`}
                         onClick={() => setForm((f) => ({ ...f, resW: +w, resH: +h }))}
-                        style={{
-                          fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 5,
-                          border: `1px solid ${active ? "var(--accent)" : "var(--border)"}`,
-                          background: active ? "color-mix(in srgb,var(--accent) 15%,transparent)" : "var(--bg-raised)",
-                          color: active ? "var(--accent)" : "var(--text-muted)",
-                          cursor: "pointer", fontFamily: "'JetBrains Mono',monospace",
-                          transition: "all .15s",
-                        }}
                       >
                         {w}×{h}
                       </button>
                     );
                   })}
                 </div>
-
-                {/* Fullscreen toggle */}
-                <div style={{
-                  padding: "11px 13px", borderRadius: 9, marginTop: "auto",
-                  background: "var(--bg-raised)", border: "1px solid var(--border)",
-                  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
-                }}>
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 2 }}>Fullscreen</div>
-                    <div style={{ fontSize: 10, color: "var(--text-muted)" }}>Launch in fullscreen mode</div>
+                <div className="setting-row" style={{ marginTop: "auto" }}>
+                  <div className="setting-row__label">
+                    Fullscreen
+                    <div className="setting-row__sub">Launch in fullscreen mode</div>
                   </div>
                   <div
+                    className={`switch${(form as any).fullscreen ? " on" : ""}`}
                     onClick={() => {
                       const newFullscreen = !(form as any).fullscreen;
                       if (newFullscreen) {
-                        // При включении fullscreen устанавливаем максимальное разрешение экрана
                         const screenWidth = window.screen.width;
                         const screenHeight = window.screen.height;
-                        setForm((f) => ({ 
-                          ...f, 
-                          fullscreen: true,
-                          resW: screenWidth,
-                          resH: screenHeight
-                        }));
-                        toast(`Resolution set to ${screenWidth}x${screenHeight}`, "info");
+                        setForm((f) => ({ ...f, fullscreen: true, resW: screenWidth, resH: screenHeight }));
+                        toast(`Resolution set to ${screenWidth}×${screenHeight}`, "info");
                       } else {
                         setForm((f) => ({ ...f, fullscreen: false }));
                       }
                     }}
-                    style={{
-                      width: 36, height: 20, borderRadius: 10, cursor: "pointer", flexShrink: 0,
-                      background: (form as any).fullscreen ? "var(--accent)" : "var(--border)",
-                      position: "relative", transition: "background .2s",
-                    }}
-                  >
-                    <div style={{
-                      position: "absolute", top: 3, width: 14, height: 14, borderRadius: "50%",
-                      background: "#fff", transition: "left .2s",
-                      left: (form as any).fullscreen ? 19 : 3,
-                    }} />
-                  </div>
+                  />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ── Right column ── */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-
-            {/* Memory */}
-            <div style={{
-              background: "var(--bg-surface)", border: "1px solid var(--border)",
-              borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column",
-            }}>
-              <div style={{
-                padding: "13px 18px", borderBottom: "1px solid var(--border)",
-                display: "flex", alignItems: "center", gap: 8,
-                fontSize: 13, fontWeight: 700, flexShrink: 0,
-              }}>
-                <span style={{ color: "var(--accent)", display: "flex" }}>
-                  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <rect x={2} y={6} width={20} height={12} rx={2}/>
-                    <path d="M6 6V4M10 6V4M14 6V4M18 6V4M6 20v-2M10 20v-2M14 20v-2M18 20v-2"/>
-                  </svg>
-                </span>
+          <div className="edit-stack">
+            <div className="panel">
+              <div className="panel__head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <rect x={2} y={6} width={20} height={12} rx={2} /><path d="M6 6V4M10 6V4M14 6V4M18 6V4M6 20v-2M10 20v-2M14 20v-2M18 20v-2" />
+                </svg>
                 Memory
               </div>
-              <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+              <div className="panel__body">
                 {(() => {
                   const currentRam = form.ram ?? 4096;
                   const modCount = inst.installedMods.length;
 
                   let recommendedMin = 2048;
                   let recommendedMax = 4096;
-                  let status: 'low' | 'optimal' | 'high' | 'excessive' = 'optimal';
-                  let statusMessage = '';
-                  let statusColor = 'var(--accent)';
-                  let buildType = '';
+                  let statusMessage = "";
+                  let statusColor = "var(--accent)";
+                  let buildType = "";
 
                   if (modCount === 0) {
-                    recommendedMin = 2048; recommendedMax = 4096; buildType = 'Vanilla';
+                    recommendedMin = 2048; recommendedMax = 4096; buildType = "Vanilla";
                   } else if (modCount <= 20) {
-                    recommendedMin = 3072; recommendedMax = 6144; buildType = 'Light Pack';
+                    recommendedMin = 3072; recommendedMax = 6144; buildType = "light pack";
                   } else if (modCount <= 50) {
-                    recommendedMin = 4096; recommendedMax = 8192; buildType = 'Medium Pack';
+                    recommendedMin = 4096; recommendedMax = 8192; buildType = "medium pack";
                   } else if (modCount <= 100) {
-                    recommendedMin = 6144; recommendedMax = 10240; buildType = 'Heavy Pack';
+                    recommendedMin = 6144; recommendedMax = 10240; buildType = "heavy pack";
                   } else {
-                    recommendedMin = 8192; recommendedMax = 12288; buildType = 'Very Heavy Pack';
+                    recommendedMin = 8192; recommendedMax = 12288; buildType = "very heavy pack";
                   }
 
                   if (currentRam < recommendedMin) {
-                    status = 'low'; statusColor = '#f87171';
-                    statusMessage = `Not enough — ${buildType} needs at least ${(recommendedMin / 1024).toFixed(0)} GB`;
+                    statusColor = "var(--danger)";
+                    statusMessage = `Not enough for a ${buildType} — needs ${(recommendedMin / 1024).toFixed(0)} GB or more`;
                   } else if (currentRam <= recommendedMax) {
-                    status = 'optimal'; statusColor = 'var(--accent)';
-                    statusMessage = `Optimal for ${buildType}`;
+                    statusColor = "var(--accent)";
+                    statusMessage = `Optimal for a ${buildType}`;
                   } else if (currentRam <= 12288) {
-                    status = 'high'; statusColor = '#febc2e';
-                    statusMessage = `High — ${buildType} runs best up to ${(recommendedMax / 1024).toFixed(0)} GB`;
+                    statusColor = "var(--warn)";
+                    statusMessage = `High — a ${buildType} runs best up to ${(recommendedMax / 1024).toFixed(0)} GB`;
                   } else {
-                    status = 'excessive'; statusColor = '#f87171';
-                    statusMessage = 'Excessive — may reduce system performance';
+                    statusColor = "var(--danger)";
+                    statusMessage = "Excessive — may hurt system performance";
                   }
 
                   const RAM_PRESETS = ramPresetsMb(maxRamMb);
 
-                  const filledBars = Math.round((currentRam / maxRamMb) * 20);
-
                   return (
                     <>
-                      {/* Current value display */}
-                      <div style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        padding: '12px 14px',
-                        background: `color-mix(in srgb, ${statusColor} 8%, var(--bg-raised))`,
-                        border: `1px solid color-mix(in srgb, ${statusColor} 25%, transparent)`,
-                        borderRadius: 10, transition: 'all 0.3s ease',
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                          <span style={{
-                            fontFamily: "'JetBrains Mono',monospace",
-                            fontSize: 32, fontWeight: 800,
-                            color: statusColor, lineHeight: 1,
-                            transition: 'color 0.3s ease',
-                          }}>
+                      <div>
+                        <div className="ram-readout">
+                          <span className="ram-readout__value" style={{ color: statusColor }}>
                             {currentRam >= 1024 ? (currentRam / 1024).toFixed(currentRam % 1024 === 0 ? 0 : 1) : currentRam}
                           </span>
-                          <span style={{ fontSize: 15, fontWeight: 700, color: statusColor, opacity: 0.8 }}>
-                            {currentRam >= 1024 ? 'GB' : 'MB'}
-                          </span>
-                          <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'JetBrains Mono',monospace", marginLeft: 2 }}>
-                            RAM
-                          </span>
+                          <span className="ram-readout__unit">{currentRam >= 1024 ? "GB" : "MB"}</span>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-                          <div style={{
-                            display: 'flex', gap: 2, alignItems: 'center',
-                          }}>
-                            {Array.from({ length: 20 }).map((_, i) => (
-                              <div key={i} style={{
-                                width: 5, height: i < filledBars ? 16 : 10,
-                                borderRadius: 2,
-                                background: i < filledBars
-                                  ? `color-mix(in srgb, ${statusColor} ${60 + i * 2}%, transparent)`
-                                  : 'var(--border)',
-                                transition: 'all 0.2s ease',
-                                alignSelf: 'flex-end',
-                              }} />
-                            ))}
-                          </div>
-                          <div style={{ fontSize: 9.5, color: statusColor, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                            {statusMessage}
-                          </div>
-                        </div>
+                        <div className="ram-status" style={{ marginTop: 2 }}>{statusMessage}</div>
                       </div>
 
-                      {/* Slider */}
-                      <div style={{ position: 'relative', padding: '0 2px' }}>
-                        <input
-                          type="range" className="range-input"
-                          min={512} max={maxRamMb} step={512}
-                          value={currentRam}
-                          onChange={(e) => setForm((f) => ({ ...f, ram: +e.target.value }))}
-                          style={{ width: '100%', accentColor: statusColor }}
-                        />
-                      </div>
+                      <input
+                        type="range"
+                        className="range-input"
+                        min={512}
+                        max={maxRamMb}
+                        step={512}
+                        value={currentRam}
+                        onChange={(e) => setForm((f) => ({ ...f, ram: +e.target.value }))}
+                        style={{ width: "100%", accentColor: statusColor }}
+                      />
 
-                      {/* Preset tiles */}
-                      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${RAM_PRESETS.length}, 1fr)`, gap: 5 }}>
+                      <div className="ram-presets">
                         {RAM_PRESETS.map(({ gb, label, hint }) => {
                           const mb = gb * 1024;
-                          const active = currentRam === mb;
+                          const activePreset = currentRam === mb;
                           const isRecommended = mb >= recommendedMin && mb <= recommendedMax;
                           return (
                             <button
                               key={gb}
-                              onClick={() => setForm((f) => ({ ...f, ram: mb }))}
+                              type="button"
                               title={hint}
-                              style={{
-                                display: 'flex', flexDirection: 'column',
-                                alignItems: 'center', justifyContent: 'center',
-                                padding: '7px 4px', borderRadius: 8, cursor: 'pointer',
-                                border: active
-                                  ? `1.5px solid ${statusColor}`
-                                  : isRecommended
-                                    ? '1.5px solid color-mix(in srgb, var(--accent) 35%, transparent)'
-                                    : '1px solid var(--border)',
-                                background: active
-                                  ? `color-mix(in srgb, ${statusColor} 15%, var(--bg-raised))`
-                                  : isRecommended
-                                    ? 'color-mix(in srgb, var(--accent) 6%, var(--bg-raised))'
-                                    : 'var(--bg-raised)',
-                                transition: 'all .18s',
-                                position: 'relative',
-                              }}
+                              className={`ram-preset${activePreset ? " active" : ""}${isRecommended ? " recommended" : ""}`}
+                              onClick={() => setForm((f) => ({ ...f, ram: mb }))}
                             >
-                              <span style={{
-                                fontFamily: "'JetBrains Mono',monospace",
-                                fontSize: 10.5, fontWeight: 800,
-                                color: active ? statusColor : 'var(--text-primary)',
-                                lineHeight: 1, marginBottom: 2,
-                              }}>
-                                {gb}G
-                              </span>
-                              <span style={{
-                                fontSize: 8, color: active ? statusColor : 'var(--text-muted)',
-                                fontWeight: 600, opacity: active ? 1 : 0.7,
-                                whiteSpace: 'nowrap',
-                              }}>
-                                {hint}
-                              </span>
+                              {gb} GB
+                              <small>{hint || label}</small>
                             </button>
                           );
                         })}
                       </div>
-
                     </>
                   );
                 })()}
               </div>
             </div>
 
-            {/* Java Runtime */}
-            <div style={{
-              background: "var(--bg-surface)", border: "1px solid var(--border)",
-              borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column", flex: 1,
-            }}>
-              <div style={{
-                padding: "13px 18px", borderBottom: "1px solid var(--border)",
-                display: "flex", alignItems: "center", gap: 8,
-                fontSize: 13, fontWeight: 700, flexShrink: 0,
-              }}>
-                <span style={{ color: "var(--accent)", display: "flex" }}>
-                  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
-                  </svg>
-                </span>
-                Java Runtime
+            <div className="panel panel--grow">
+              <div className="panel__head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
+                </svg>
+                Java runtime
               </div>
-              <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", flex: 1, gap: 16 }}>
+              <div className="panel__body">
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>
-                    Java Executable Path
-                  </div>
-                  <div style={{
-                    display: "flex", alignItems: "center",
-                    background: "var(--bg-raised)", border: "1px solid var(--border)",
-                    borderRadius: 9, overflow: "hidden",
-                  }}>
-                    <div style={{
-                      padding: "8px 10px", display: "flex", alignItems: "center",
-                      borderRight: "1px solid var(--border)", flexShrink: 0,
-                      color: "var(--text-muted)",
-                    }}>
-                      <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                  <label className="field-label">Java executable path</label>
+                  <div className="path-field">
+                    <div className="path-field__icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
                       </svg>
                     </div>
                     <input
-                      style={{
-                        flex: 1, background: "none", border: "none", outline: "none",
-                        padding: "8px 10px", fontFamily: "'JetBrains Mono',monospace",
-                        fontSize: 11, color: "var(--text-primary)",
-                      }}
                       placeholder="/usr/bin/java  (auto-detect)"
                       value={form.javaPath ?? ""}
                       onChange={(e) => setForm((f) => ({ ...f, javaPath: e.target.value }))}
                     />
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 5 }}>Leave blank to auto-detect</div>
+                  <div className="panel__hint" style={{ marginTop: 4 }}>Leave blank to auto-detect.</div>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>
-                    JVM Arguments
-                  </div>
+                  <label className="field-label">JVM arguments</label>
                   <textarea
                     className="form-input"
-                    placeholder={"-XX:+UseG1GC\n-XX:+UnlockExperimentalVMOptions\n-XX:G1NewSizePercent=20"}
+                    placeholder={"-XX:+UseG1GC\n-XX:+UnlockExperimentalVMOptions"}
                     value={form.jvmArgs ?? ""}
                     onChange={(e) => setForm((f) => ({ ...f, jvmArgs: e.target.value }))}
-                    style={{
-                      flex: 1, minHeight: 80, resize: "vertical",
-                      fontFamily: "'JetBrains Mono',monospace", fontSize: 11, lineHeight: 1.6,
-                    }}
+                    style={{ flex: 1, minHeight: 90, resize: "vertical", fontFamily: "var(--font-mono)", fontSize: 11.5, lineHeight: 1.6 }}
                   />
-                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 5 }}>Extra flags passed to the JVM on launch</div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Save — full width */}
           <div style={{ gridColumn: "1 / -1" }}>
-            <button className="btn btn-primary" onClick={save} style={{ padding: "10px 28px", fontSize: 13, fontWeight: 700 }}>
-              Save Java Settings
-            </button>
+            <button className="btn btn-primary" onClick={save} type="button">Save Java settings</button>
           </div>
         </div>
       )}
 
-      {/* ══════════════════════════════════════════
-          BACKUP TAB
-      ══════════════════════════════════════════ */}
+      {/* ══════════════ BACKUPS ══════════════ */}
       {tab === "backup" && (
-        <div style={{ width: "100%" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+        <div>
+          <div className="edit-section-head">
             <div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>Backups</div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
-                Snapshots of this instance that can be restored anytime
-              </div>
+              <h3>Backups</h3>
+              <div className="panel__hint" style={{ marginTop: 2 }}>Snapshots of this instance that can be restored at any time.</div>
             </div>
-            <button className="btn btn-primary" onClick={() => {
-              useStore.getState().addBackup({
-                id: Date.now(), instId: inst.id, instName: inst.name,
-                instIcon: inst.icon, instColor: inst.color,
-                date: new Date().toISOString(),
-                label: `Backup — ${new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`,
-                snapshot: { ...inst },
-              });
-              toast("Backup created!", "success");
-            }}>
-              <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                <line x1={12} y1={5} x2={12} y2={19}/><line x1={5} y1={12} x2={19} y2={12}/>
-              </svg>
-              New Backup
+            <div style={{ flex: 1 }} />
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              onClick={() => {
+                useStore.getState().addBackup({
+                  id: Date.now(),
+                  instId: inst.id,
+                  instName: inst.name,
+                  instIcon: inst.icon,
+                  instColor: inst.color,
+                  date: new Date().toISOString(),
+                  label: `Backup — ${new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`,
+                  snapshot: { ...inst },
+                });
+                toast("Backup created", "success");
+              }}
+            >
+              New backup
             </button>
           </div>
 
           {backups.length === 0 ? (
-            <div style={{
-              textAlign: "center", padding: "50px 20px",
-              background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 12,
-            }}>
-              <div style={{ fontSize: 36, marginBottom: 10 }}>📦</div>
-              <div style={{ fontWeight: 700, marginBottom: 6 }}>No backups yet</div>
-              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                Create a backup before installing new mods.
-              </div>
+            <div className="edit-empty">
+              <div className="edit-empty__title">No backups yet</div>
+              <div className="edit-empty__sub">Create one before installing new mods.</div>
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="backup-list">
               {backups.map((b) => (
-                <div key={b.id} style={{
-                  display: "flex", alignItems: "center", gap: 12,
-                  padding: "12px 14px", borderRadius: 10,
-                  background: "var(--bg-surface)", border: "1px solid var(--border)",
-                  transition: "border-color .15s",
-                }}>
-                  {/* Icon */}
-                  <div style={{
-                    width: 36, height: 36, borderRadius: 9, flexShrink: 0,
-                    background: "color-mix(in srgb,var(--accent-blue) 14%,transparent)",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}>
-                    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" strokeWidth={2}>
-                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <div key={b.id} className="backup-item">
+                  <div className="backup-item__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
                     </svg>
                   </div>
-
-                  {/* Info */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{b.label}</div>
-                    <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, display: "flex", gap: 8 }}>
-                      <span>{new Date(b.date).toLocaleString()}</span>
-                      <span>·</span>
-                      <span>{b.snapshot.installedMods.length} mods</span>
+                  <div className="backup-item__info">
+                    <div className="backup-item__name">{b.label}</div>
+                    <div className="backup-item__meta">
+                      {new Date(b.date).toLocaleString()} · {b.snapshot.installedMods.length} mods
                     </div>
                   </div>
-
-                  {/* Actions */}
-                  <div style={{ display: "flex", gap: 6 }}>
+                  <div className="backup-item__actions">
                     <button
-                      className="btn btn-ghost"
-                      style={{ fontSize: 11.5, padding: "5px 12px" }}
-                      onClick={() => { updateInstance(inst.id, { installedMods: b.snapshot.installedMods }); toast("Restored!", "success"); }}
+                      className="btn btn-ghost btn-sm"
+                      type="button"
+                      onClick={() => { updateInstance(inst.id, { installedMods: b.snapshot.installedMods }); toast("Restored", "success"); }}
                     >
                       Restore
                     </button>
                     <button
-                      style={{
-                        width: 28, height: 28, borderRadius: 6, border: "1px solid var(--border)",
-                        background: "none", cursor: "pointer",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        color: "var(--text-muted)", transition: "all .15s",
-                      }}
+                      className="edit-mod__action"
+                      type="button"
+                      title="Open backups folder"
                       onClick={async () => {
                         try {
-                          const { invoke } = await import('@tauri-apps/api/core');
-                          await invoke('open_backups_folder');
+                          const { invoke } = await import("@tauri-apps/api/core");
+                          await invoke("open_backups_folder");
                         } catch (err) {
-                          console.error('Failed to open backups folder:', err);
+                          console.error("Failed to open backups folder:", err);
                           toast("Failed to open folder", "warn");
                         }
                       }}
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.color = "var(--accent)";
-                        (e.currentTarget as HTMLElement).style.borderColor = "color-mix(in srgb,var(--accent) 40%,transparent)";
-                        (e.currentTarget as HTMLElement).style.background = "color-mix(in srgb,var(--accent) 10%,transparent)";
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
-                        (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";
-                        (e.currentTarget as HTMLElement).style.background = "none";
-                      }}
-                      title="Open backups folder"
                     >
-                      <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z" />
                       </svg>
                     </button>
                     <button
-                      style={{
-                        width: 28, height: 28, borderRadius: 6, border: "1px solid var(--border)",
-                        background: "none", cursor: "pointer",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        color: "var(--text-muted)", transition: "all .15s",
-                      }}
-                      onClick={() => { useStore.getState().removeBackup(b.id); toast("Backup deleted", "info"); }}
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.color = "var(--red)";
-                        (e.currentTarget as HTMLElement).style.borderColor = "color-mix(in srgb,var(--red) 40%,transparent)";
-                        (e.currentTarget as HTMLElement).style.background = "color-mix(in srgb,var(--red) 10%,transparent)";
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.color = "var(--text-muted)";
-                        (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";
-                        (e.currentTarget as HTMLElement).style.background = "none";
-                      }}
+                      className="edit-mod__action edit-mod__action--danger"
+                      type="button"
                       title="Delete backup"
+                      onClick={() => { useStore.getState().removeBackup(b.id); toast("Backup deleted", "info"); }}
                     >
-                      <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
                       </svg>
                     </button>
                   </div>
@@ -3138,136 +2515,80 @@ export default function InstanceEditPage() {
       )}
 
       {compatDialog && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,.55)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 20,
-          }}
-          onClick={() => {
-            /* закрытие по клику вне меню отключено: используйте крестик */
-          }}
-        >
-          <div
-            style={{
-              width: 640,
-              maxWidth: "95vw",
-              maxHeight: "85vh",
-              overflowY: "auto",
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-light)",
-              borderRadius: 14,
-              boxShadow: "0 24px 80px rgba(0,0,0,.65)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-            >
-            <div style={{ padding: "16px 18px", borderBottom: "1px solid var(--border)" }}>
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-                <div>
-                  <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 4 }}>Mods compatibility check</div>
-                  <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
-                    Loader/version changed to <b>{compatDialog.targetLoader}</b> · <b>{compatDialog.targetVersion}</b>
-                  </div>
+        <div className="modal-overlay" onClick={() => { /* closes via the X button only */ }}>
+          <div className="compat-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="compat-dialog__head">
+              <div>
+                <div className="compat-dialog__title">Mods compatibility check</div>
+                <div className="compat-dialog__sub">
+                  Loader/version changed to <b>{compatDialog.targetLoader}</b> · <b>{compatDialog.targetVersion}</b>
                 </div>
-                <button
-                  onClick={() => setCompatDialog(null)}
-                  title="Close"
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 7,
-                    border: "1px solid var(--border)",
-                    background: "var(--bg-raised)",
-                    color: "var(--text-muted)",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
               </div>
+              <button className="close-btn" type="button" onClick={() => setCompatDialog(null)} title="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
             </div>
 
-            <div style={{ padding: "16px 18px" }}>
+            <div className="compat-dialog__body">
               {compatDialog.checking ? (
-                <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-                  Checking installed mods compatibility...
-                </div>
-              ) : (
-                (() => {
-                  const incompatible = compatDialog.results.filter((r) => r.status === "incompatible");
-                  const compatible = compatDialog.results.filter((r) => r.status === "compatible");
-                  const unknown = compatDialog.results.filter((r) => r.status === "unknown");
-                  const updatable = compatible.filter((r) => r.needsFileUpdate);
+                <div className="muted" style={{ fontSize: 13 }}>Checking installed mods…</div>
+              ) : (() => {
+                const incompatible = compatDialog.results.filter((r) => r.status === "incompatible");
+                const compatible = compatDialog.results.filter((r) => r.status === "compatible");
+                const unknown = compatDialog.results.filter((r) => r.status === "unknown");
+                const updatable = compatible.filter((r) => r.needsFileUpdate);
 
-                  return (
-                    <>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-                        <span style={{ fontSize: 12, padding: "3px 8px", borderRadius: 6, background: "color-mix(in srgb,var(--accent) 12%,transparent)", border: "1px solid color-mix(in srgb,var(--accent) 35%,transparent)" }}>
-                          Compatible: {compatible.length}
-                        </span>
-                        <span style={{ fontSize: 12, padding: "3px 8px", borderRadius: 6, background: "color-mix(in srgb,var(--red) 12%,transparent)", border: "1px solid color-mix(in srgb,var(--red) 35%,transparent)" }}>
-                          Incompatible: {incompatible.length}
-                        </span>
-                        <span style={{ fontSize: 12, padding: "3px 8px", borderRadius: 6, background: "color-mix(in srgb,var(--accent-orange) 12%,transparent)", border: "1px solid color-mix(in srgb,var(--accent-orange) 35%,transparent)" }}>
-                          Unknown: {unknown.length}
-                        </span>
-                      </div>
+                return (
+                  <>
+                    <div className="compat-counts">
+                      <span className="project-chip">{compatible.length} compatible</span>
+                      <span className="project-chip project-chip--danger">{incompatible.length} incompatible</span>
+                      <span className="project-chip">{unknown.length} unknown</span>
+                    </div>
 
-                      {incompatible.length > 0 && (
-                        <div style={{ marginBottom: 12 }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: "var(--red)" }}>
-                            Incompatible mods ({incompatible.length})
+                    {incompatible.length > 0 && (
+                      <div className="compat-group">
+                        <div className="compat-group__title compat-group__title--danger">Incompatible mods</div>
+                        {incompatible.slice(0, 8).map((item) => (
+                          <div key={item.mod.id} className="compat-mod">
+                            {item.mod.name}
+                            {item.reason && <span className="compat-mod__reason"> — {item.reason}</span>}
                           </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                            {incompatible.slice(0, 8).map((item) => (
-                              <div key={item.mod.id} style={{ fontSize: 12, color: "var(--text-secondary)", background: "var(--bg-raised)", border: "1px solid var(--border)", borderRadius: 8, padding: "6px 9px" }}>
-                                {item.mod.name}
-                                {item.reason && <span style={{ color: "var(--text-muted)" }}> — {item.reason}</span>}
-                              </div>
-                            ))}
-                            {incompatible.length > 8 && (
-                              <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
-                                +{incompatible.length - 8} more
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {unknown.length > 0 && (
-                        <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginBottom: 12 }}>
-                          Some local/unknown mods could not be verified automatically.
-                        </div>
-                      )}
-
-                      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
-                        <button className="btn btn-ghost" onClick={cancelVersionLoaderChange}>
-                          Cancel
-                        </button>
-                        <button 
-                          className="btn btn-primary" 
-                          onClick={updateCompatibleAndRemoveIncompatible}
-                          disabled={updatable.length === 0 && incompatible.length === 0}
-                        >
-                          Update compatible ({updatable.length}) / Delete incompatible ({incompatible.length})
-                        </button>
+                        ))}
+                        {incompatible.length > 8 && (
+                          <div className="compat-mod__reason" style={{ marginTop: 4, fontSize: 11.5 }}>+{incompatible.length - 8} more</div>
+                        )}
                       </div>
-                    </>
-                  );
-                })()
-              )}
+                    )}
+
+                    {unknown.length > 0 && (
+                      <div className="panel__hint">Some local mods could not be verified automatically.</div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+
+            <div className="compat-dialog__footer">
+              {(() => {
+                const incompatible = compatDialog.results.filter((r) => r.status === "incompatible");
+                const updatable = compatDialog.results.filter((r) => r.status === "compatible" && r.needsFileUpdate);
+                return (
+                  <>
+                    <button className="btn btn-ghost" type="button" onClick={cancelVersionLoaderChange}>Cancel</button>
+                    <button
+                      className="btn btn-primary"
+                      type="button"
+                      onClick={updateCompatibleAndRemoveIncompatible}
+                      disabled={updatable.length === 0 && incompatible.length === 0}
+                    >
+                      Update {updatable.length} · Remove {incompatible.length}
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

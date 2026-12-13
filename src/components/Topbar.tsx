@@ -3,37 +3,30 @@ import { useStore } from "../store";
 
 const PAGE_TITLES: Record<string, string> = {
   home: "Home", instances: "Instances", mods: "Mods",
-  resourcepacks: "Resource Packs", shaders: "Shaders", modpacks: "Modpacks",
-  updates: "Updates", history: "Install History", discover: "Discover",
-  featured: "Featured", settings: "Settings", "instance-edit": "Instance Settings",
-  "mod-detail": "Mod Details", profile: "Profile",
+  resourcepacks: "Resource packs", shaders: "Shaders", modpacks: "Modpacks",
+  updates: "Updates", history: "History", discover: "Discover",
+  featured: "Featured", settings: "Settings", "instance-edit": "Instance settings",
+  "mod-detail": "Project", profile: "Profile",
 };
 
-function GridIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <rect x="3" y="3" width="7" height="7" rx="1.4" />
-      <rect x="14" y="3" width="7" height="7" rx="1.4" />
-      <rect x="3" y="14" width="7" height="7" rx="1.4" />
-      <rect x="14" y="14" width="7" height="7" rx="1.4" />
-    </svg>
-  );
-}
+const GridIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.2" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.2" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.2" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.2" />
+  </svg>
+);
 
-function ListIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-      <line x1={5} y1={6} x2={19} y2={6} />
-      <line x1={5} y1={12} x2={19} y2={12} />
-      <line x1={5} y1={18} x2={19} y2={18} />
-    </svg>
-  );
-}
+const ListIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+);
 
 export default function Topbar() {
   const {
     currentPage,
-    setSpotlightOpen,
     instances,
     selectedInstId,
     filterOpen,
@@ -49,48 +42,27 @@ export default function Topbar() {
   } = useStore();
 
   const selInst = instances.find((i) => i.id === selectedInstId);
-  
-  // Определяем цвет и название на основе выбранного инстанса
-  // Если инстанс не выбран, используем defaultLoader
-  const loaderConfig: Record<string, { color: string; icon: string }> = {
-    Fabric: { color: "#8b5cf6", icon: "🧵" },
-    Forge: { color: "#f16c37", icon: "🔨" },
-    NeoForge: { color: "#f16c37", icon: "🆕" },
-    Quilt: { color: "#4f8ef7", icon: "🪡" },
-    Vanilla: { color: "#1bd96a", icon: "⬜" },
-  };
-  
-  // Если есть выбранный инстанс - используем его данные
-  // Иначе используем defaultLoader
-  const displayName = selInst ? selInst.name : defaultLoader;
-  const buttonColor = selInst ? selInst.color : (loaderConfig[defaultLoader]?.color || "#1bd96a");
-  const instanceIcon = selInst ? selInst.icon : (loaderConfig[defaultLoader]?.icon || "🎮");
-  const instanceLoader = selInst ? selInst.loader : defaultLoader;
 
-  function handleInstancePillClick() {
-    if (currentPage === "instances") {
-      // Если уже на странице instances, открываем настройки выбранного инстанса
-      if (selInst) {
-        setEditInstId(selInst.id, currentPage);
-        setPage("instance-edit");
-      }
-    } else {
-      // Если на другой странице, переходим на instances
-      setPage("instances");
-    }
-  }
+  const loaderConfig: Record<string, { color: string; icon: string }> = {
+    Fabric: { color: "#8b5cf6", icon: "F" },
+    Forge: { color: "#f16c37", icon: "F" },
+    NeoForge: { color: "#f16c37", icon: "N" },
+    Quilt: { color: "#4f8ef7", icon: "Q" },
+    Vanilla: { color: "#4f9a52", icon: "V" },
+  };
 
   function handleNewInstance() {
     const id = Date.now();
-    const config = loaderConfig[instanceLoader] || loaderConfig.Fabric;
+    const loader = selInst ? selInst.loader : defaultLoader;
+    const config = loaderConfig[loader] || loaderConfig.Fabric;
     addInstance({
       id,
-      name: `New Instance ${instances.length + 1}`,
+      name: `Instance ${instances.length + 1}`,
       icon: config.icon,
       iconBg: `${config.color}18`,
       color: config.color,
-      version: "1.21.4",
-      loader: instanceLoader,
+      version: selInst ? selInst.version : "1.21.4",
+      loader,
       lastPlayed: "Never",
       ram: 4096,
       javaPath: "",
@@ -104,93 +76,28 @@ export default function Topbar() {
     });
     setEditInstId(id, currentPage);
     setPage("instance-edit");
-    toast("New instance created!", "success");
+    toast("Instance created", "success");
   }
 
-  const showCreate = currentPage === "instances";
-  const showNew = ["home", "instances", "mods", "resourcepacks", "shaders", "modpacks"].includes(currentPage);
+  const showNew = ["instances", "mods", "resourcepacks", "shaders", "modpacks"].includes(currentPage);
   const showFilter = ["mods", "resourcepacks", "shaders", "modpacks", "instance-edit"].includes(currentPage);
-  const showActiveInst = Boolean(selInst && currentPage !== "instances");
+  const showContext = Boolean(selInst) && ["mods", "resourcepacks", "shaders", "modpacks"].includes(currentPage);
 
   return (
     <div className="topbar">
       <div className="page-title">{PAGE_TITLES[currentPage] ?? currentPage}</div>
+
       <div className="topbar-spacer" />
 
-      {showActiveInst && selInst && (
-        <div
-          className="active-inst-pill has-inst"
-          onClick={() => setPage("instances")}
-          style={{ cursor: "pointer" }}
-        >
-          <div className="active-inst-pill-dot" style={{ background: selInst.color }} />
-          {selInst.name}
+      {showContext && selInst && (
+        <div className="topbar-context" title="Content is installed into this instance">
+          <span>Installing into</span>
+          <strong>{selInst.name}</strong>
         </div>
-      )}
-
-      {showCreate && selInst && (
-        <div 
-          className="active-inst-pill has-inst" 
-          onClick={handleInstancePillClick}
-          style={{ cursor: "pointer" }}
-        >
-          <div className="active-inst-pill-dot" style={{ background: buttonColor }} />
-          {displayName}
-        </div>
-      )}
-
-      <div
-        className="search-box"
-        style={{ cursor: "pointer" }}
-        onClick={() => setSpotlightOpen(true)}
-      >
-        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-          <circle cx={11} cy={11} r={8} />
-          <path d="m21 21-4.35-4.35" />
-        </svg>
-        <input
-          readOnly
-          placeholder={currentPage === "instances" ? "Search instances…" : "Search…"}
-          style={{ cursor: "pointer", pointerEvents: "none" }}
-        />
-        <kbd
-          style={{
-            fontSize: 10,
-            color: "var(--text-muted)",
-            background: "var(--bg-overlay)",
-            border: "1px solid var(--border)",
-            borderRadius: 4,
-            padding: "1px 5px",
-            fontFamily: "'JetBrains Mono',monospace",
-            whiteSpace: "nowrap",
-            flexShrink: 0,
-          }}
-        >
-          Ctrl K
-        </kbd>
-      </div>
-
-      {showNew && (
-        <button className="btn btn-primary" onClick={handleNewInstance} type="button">
-          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-            <line x1={12} y1={5} x2={12} y2={19} />
-            <line x1={5} y1={12} x2={19} y2={12} />
-          </svg>
-          New Instance
-        </button>
       )}
 
       {currentPage === "instances" && (
         <div className="topbar-view-toggle" aria-label="Instance view mode">
-          <button
-            type="button"
-            className={`topbar-view-btn${instancesViewMode === "grid" ? " active" : ""}`}
-            aria-pressed={instancesViewMode === "grid"}
-            onClick={() => setInstancesViewMode("grid")}
-            title="Grid view"
-          >
-            <GridIcon />
-          </button>
           <button
             type="button"
             className={`topbar-view-btn${instancesViewMode === "list" ? " active" : ""}`}
@@ -200,15 +107,33 @@ export default function Topbar() {
           >
             <ListIcon />
           </button>
+          <button
+            type="button"
+            className={`topbar-view-btn${instancesViewMode === "grid" ? " active" : ""}`}
+            aria-pressed={instancesViewMode === "grid"}
+            onClick={() => setInstancesViewMode("grid")}
+            title="Grid view"
+          >
+            <GridIcon />
+          </button>
         </div>
       )}
 
       {showFilter && (
         <button className="btn btn-ghost" onClick={() => setFilterOpen(!filterOpen)} type="button">
-          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
+            <path d="M4 6h16M7 12h10M10 18h4" />
           </svg>
-          Filter
+          Filters
+        </button>
+      )}
+
+      {showNew && (
+        <button className="btn btn-ghost" onClick={handleNewInstance} type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New instance
         </button>
       )}
     </div>
